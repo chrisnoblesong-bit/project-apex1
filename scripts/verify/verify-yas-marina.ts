@@ -10,8 +10,10 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import * as THREE from "three";
 import { REPO_TRACK_IDS } from "../../src/lib/hosted-content";
 import { DEFAULT_GRID_SLOTS, gridSlotsOf } from "../../src/lib/net/grid-slots";
+import { buildYasMarinaSceneryDetailed, YAS_ARCH_MIN_CLEARANCE_M, YAS_SAFETY_CLEARANCE_M } from "../../src/lib/render/yas-marina-scenery";
 import { createLc25Sim } from "../../src/lib/sim/f12025-car/Lc25Sim";
 import { getActiveTrackData, setActiveTrack, type RawTrackJson } from "../../src/lib/track-data";
 import { CIRCUIT_VENUES, LISTED_TRACKS, TRACKS, getTrackInfo, trackDefaultTimeOfDay, type TrackInfo } from "../../src/lib/track-registry";
@@ -182,6 +184,254 @@ check(
   "straight and corners exercise speed range and gears",
   maxSpeedKmh >= 260 && maxGear >= 7 && minCornerSpeedKmh <= 110,
   `top ${maxSpeedKmh.toFixed(0)} km/h (G${maxGear}), slowest corner ${minCornerSpeedKmh.toFixed(0)} km/h`
+);
+
+// ---- Headless barrier collision: drive straight into the LEFT and RIGHT barrier lines --------------------
+console.log("\nHeadless barrier collision (procedural stand-in: track-data barrier lines as walls)");
+const COLLISION_SECTIONS = [
+  { name: "main straight", s: 120 },
+  { name: "T1-T2 run", s: 560 },
+  { name: "T5-T6 back straight", s: 2000 },
+  { name: "T8-T9 straight", s: 3150 },
+  { name: "Marsa Corner (banked T9)", s: 3720 },
+  { name: "hotel section (T13-T14)", s: 4520 },
+];
+const HIT_SPEED_MS = 40; // 144 km/h into the barrier
+const ATTACK_ANGLE_RAD = (24 * Math.PI) / 180; // heading 24 deg off the centreline, straight at the wall
+const START_INSET_M = 5.0; // start this far inside the barrier line
+
+interface BarrierHitRun {
+  contactFrames: number;
+  hitSpeedMs: number;
+  firstHitStep: number;
+  speedBefore: number;
+  speedAfterMin: number;
+  speedDrop: number;
+  maxOvershoot: number;
+  finalOvershoot: number;
+  wallLine: number;
+  finite: boolean;
+}
+
+function runBarrierHit(s: number, side: -1 | 1): BarrierHitRun {
+  const sim = createLc25Sim(track, null);
+  sim.assistPreset = "pro";
+  sim.aiAutopilot = false;
+  const sample = track.getSampleAtDistance(s);
+  const bl = Math.hypot(sample.binormal.x, sample.binormal.z) || 1;
+  const bx = sample.binormal.x / bl;
+  const bz = sample.binormal.z / bl;
+  const tl = Math.hypot(sample.tangent.x, sample.tangent.z) || 1;
+  const tx = sample.tangent.x / tl;
+  const tz = sample.tangent.z / tl;
+  const wallLine = side < 0 ? sample.wallLeftM! : sample.wallRightM!;
+  const startLat = side * Math.max(0, wallLine - START_INSET_M);
+  const x = sample.position.x + bx * startLat;
+  const z = sample.position.z + bz * startLat;
+  const ca = Math.cos(ATTACK_ANGLE_RAD);
+  const sa = Math.sin(ATTACK_ANGLE_RAD);
+  const dx = tx * ca + side * bx * sa;
+  const dz = tz * ca + side * bz * sa;
+  sim.restorePose({ x, z, yawRad: Math.atan2(dx, dz), speedMs: HIT_SPEED_MS });
+  const DT_HIT = 1 / 60;
+  let contactFrames = 0;
+  let hitSpeedMs = 0;
+  let firstHitStep = -1;
+  let speedBefore = 0;
+  let speedAfterMin = Infinity;
+  let maxOvershoot = -Infinity;
+  let finalOvershoot = 0;
+  let finite = true;
+  let prevSpeed = HIT_SPEED_MS;
+  for (let step = 0; step < 150; step++) {
+    sim.step(DT_HIT, {});
+    const sp = sim.telemetry.speedKmh / 3.6;
+    if (!Number.isFinite(sp) || !Number.isFinite(sim.worldPosition.x) || !Number.isFinite(sim.worldPosition.z)) {
+      finite = false;
+      break;
+    }
+    const proj = track.projectWorldToTrack(sim.worldPosition.x, sim.worldPosition.z, sim.sMeters);
+    const wl = side < 0 ? proj.sample.wallLeftM! : proj.sample.wallRightM!;
+    const outward = side * proj.lateralOffset;
+    maxOvershoot = Math.max(maxOvershoot, outward - wl);
+    finalOvershoot = outward - wl;
+    const c = sim.telemetry.f12026;
+    if (c?.wallContact) contactFrames++;
+    if (firstHitStep < 0 && c?.wallImpact && c.wallImpact.speedMs > 1) {
+      firstHitStep = step;
+      hitSpeedMs = c.wallImpact.speedMs;
+      speedBefore = prevSpeed;
+    }
+    if (firstHitStep >= 0 && step <= firstHitStep + 45) speedAfterMin = Math.min(speedAfterMin, sp);
+    prevSpeed = sp;
+  }
+  const speedDrop = speedBefore > 0 && Number.isFinite(speedAfterMin) ? 1 - speedAfterMin / speedBefore : 0;
+  return { contactFrames, hitSpeedMs, firstHitStep, speedBefore, speedAfterMin, speedDrop, maxOvershoot, finalOvershoot, wallLine, finite };
+}
+
+let worstOvershoot = -Infinity;
+let minHitSpeedMs = Infinity;
+let minSpeedDrop = Infinity;
+let collisionOk = true;
+for (const sec of COLLISION_SECTIONS) {
+  for (const side of [-1, 1] as const) {
+    const r = runBarrierHit(sec.s, side);
+    const hit = r.firstHitStep >= 0 && r.hitSpeedMs >= 2 && r.contactFrames > 0;
+    const bounced = r.speedDrop >= 0.08 && r.finalOvershoot < 0;
+    const contained = r.maxOvershoot <= 0.5;
+    if (!(r.finite && hit && bounced && contained)) collisionOk = false;
+    worstOvershoot = Math.max(worstOvershoot, r.maxOvershoot);
+    if (r.firstHitStep >= 0) {
+      minHitSpeedMs = Math.min(minHitSpeedMs, r.hitSpeedMs);
+      minSpeedDrop = Math.min(minSpeedDrop, r.speedDrop);
+    }
+    check(
+      `${side < 0 ? "LEFT" : "RIGHT"} barrier at ${sec.name} (s=${sec.s} m, ${r.wallLine.toFixed(1)} m off centre)`,
+      r.finite && hit && bounced && contained,
+      r.firstHitStep >= 0
+        ? `contact ${r.contactFrames} frames, impact ${r.hitSpeedMs.toFixed(1)} m/s, speed ${(r.speedBefore * 3.6).toFixed(0)} -> ${(r.speedAfterMin * 3.6).toFixed(0)} km/h (-${(r.speedDrop * 100).toFixed(0)}%), overshoot ${r.maxOvershoot.toFixed(2)} m`
+        : `no barrier contact (overshoot ${r.maxOvershoot.toFixed(2)} m past the barrier line)`
+    );
+  }
+}
+check(
+  "every LEFT/RIGHT barrier run collides, loses speed and stays inside the corridor",
+  collisionOk,
+  `min impact ${minHitSpeedMs.toFixed(1)} m/s, min speed drop ${(minSpeedDrop * 100).toFixed(0)}%, worst overshoot past the barrier line ${worstOvershoot.toFixed(2)} m`
+);
+
+// ---- Procedural Yas Marina scenery: present, outside the corridor, arch clears >= 14 m over the track ------
+console.log("\nProcedural Yas Marina scenery (W hotel arch, marina, floodlights, stands, palms, skyline)");
+const sceneryInfo = buildYasMarinaSceneryDetailed(track);
+const sceneryRoot = sceneryInfo.group;
+sceneryRoot.updateMatrixWorld(true);
+const wallPoints: number[] = [];
+for (const s of track.samples) {
+  const bl = Math.hypot(s.binormal.x, s.binormal.z) || 1;
+  const rx = s.binormal.x / bl;
+  const rz = s.binormal.z / bl;
+  wallPoints.push(s.position.x - rx * s.wallLeftM!, s.position.z - rz * s.wallLeftM!);
+  wallPoints.push(s.position.x + rx * s.wallRightM!, s.position.z + rz * s.wallRightM!);
+}
+const distToWalls = (x: number, z: number): number => {
+  let best = Infinity;
+  for (let i = 0; i < wallPoints.length; i += 2) {
+    const d = Math.hypot(x - wallPoints[i], z - wallPoints[i + 1]);
+    if (d < best) best = d;
+  }
+  return best;
+};
+const namedMeshes = new Map<string, number>();
+sceneryRoot.traverse((o) => {
+  if (!o.parent) return;
+  let rootName = o.name;
+  let p: THREE.Object3D | null = o.parent;
+  while (p && p !== sceneryRoot) {
+    if (p.name) rootName = p.name;
+    p = p.parent;
+  }
+  const n = rootName || "unnamed";
+  namedMeshes.set(n, (namedMeshes.get(n) ?? 0) + 1);
+});
+check(
+  "scenery builds the W hotel arch, marina basin, floodlights, stands, palms and skyline",
+  ["YasMarina_WHotelArch", "YasMarina_MarinaBasin", "YasMarina_Floodlights", "YasMarina_MainGrandstand", "YasMarina_NorthGrandstand", "YasMarina_WestGrandstand", "YasMarina_PitBuilding", "YasMarina_Palms", "YasMarina_Skyline"].every((name) =>
+    Boolean(sceneryRoot.getObjectByName(name))
+  ),
+  [...namedMeshes.keys()].join(", ")
+);
+
+// The arch ribs/crown over the track: every vertex within the barrier corridor must sit >= 14 m up
+const archGroup = sceneryRoot.getObjectByName("YasMarina_WHotelArch")!;
+const archV = new THREE.Vector3();
+let archMinOverTrack = Infinity;
+let archVerticesInCorridor = 0;
+archGroup.traverse((o) => {
+  const mesh = o as THREE.Mesh;
+  if (!mesh.isMesh || !/^WHotelArch_(rib|crown|bar)/.test(mesh.name)) return;
+  const pos = mesh.geometry.getAttribute("position");
+  for (let i = 0; i < pos.count; i++) {
+    archV.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+    const proj = track.projectWorldToTrack(archV.x, archV.z, 4545);
+    const corridor = Math.max(proj.sample.wallLeftM!, proj.sample.wallRightM!) + 1.0;
+    if (Math.abs(proj.lateralOffset) <= corridor) {
+      archVerticesInCorridor++;
+      archMinOverTrack = Math.min(archMinOverTrack, archV.y);
+    }
+  }
+});
+check(
+  "W Abu Dhabi hotel LED arch spans the hotel section with >= 14 m clearance over the track",
+  archVerticesInCorridor > 50 && archMinOverTrack >= YAS_ARCH_MIN_CLEARANCE_M,
+  `lowest arch point over the corridor ${archMinOverTrack.toFixed(2)} m (${archVerticesInCorridor} vertices inside), legs ${sceneryInfo.archLegClearanceM.toFixed(1)} m clear of barriers`
+);
+check(
+  "arch legs and hotel wings stand outside the barrier corridor",
+  sceneryInfo.archLegClearanceM >= YAS_SAFETY_CLEARANCE_M,
+  `min leg clearance ${sceneryInfo.archLegClearanceM.toFixed(2)} m`
+);
+
+// Every other scenery mesh: oriented box edges sampled against all barrier wall points
+let sceneryWorstClear = Infinity;
+let sceneryWorstObject = "";
+let sceneryMeshesChecked = 0;
+const corner = new THREE.Vector3();
+const instMat = new THREE.Matrix4();
+const sampleClearance = (mesh: THREE.Mesh, mat: THREE.Matrix4, bb: THREE.Box3): number => {
+  const min = bb.min;
+  const max = bb.max;
+  let best = Infinity;
+  for (let axis = 0; axis < 3; axis++) {
+    for (const u of [0, 1]) {
+      for (const w of [0, 1]) {
+        for (let k = 0; k <= 8; k++) {
+          const t = k / 8;
+          const x = axis === 0 ? min.x + (max.x - min.x) * t : u ? max.x : min.x;
+          const y = axis === 1 ? min.y + (max.y - min.y) * t : u ? max.y : min.y;
+          const z = axis === 2 ? min.z + (max.z - min.z) * t : w ? max.z : min.z;
+          corner.set(x, y, z).applyMatrix4(mat);
+          const d = distToWalls(corner.x, corner.z);
+          if (d < best) best = d;
+        }
+      }
+    }
+  }
+  return best;
+};
+sceneryRoot.traverse((o) => {
+  const mesh = o as THREE.Mesh;
+  if (!mesh.isMesh) return;
+  // the arch ribs/crown/bars/legs are checked above (elevated over the corridor / leg clearance)
+  if (/^WHotelArch_/.test(mesh.name)) return;
+  const geo = mesh.geometry as THREE.BufferGeometry;
+  if (!geo.boundingBox) geo.computeBoundingBox();
+  const bb = geo.boundingBox!;
+  let clear = Infinity;
+  if ((mesh as THREE.InstancedMesh).isInstancedMesh) {
+    const inst = mesh as THREE.InstancedMesh;
+    for (let i = 0; i < inst.count; i++) {
+      inst.getMatrixAt(i, instMat);
+      instMat.premultiply(mesh.matrixWorld);
+      clear = Math.min(clear, sampleClearance(mesh, instMat, bb));
+    }
+  } else {
+    clear = sampleClearance(mesh, mesh.matrixWorld, bb);
+  }
+  sceneryMeshesChecked++;
+  if (clear < sceneryWorstClear) {
+    sceneryWorstClear = clear;
+    sceneryWorstObject = mesh.name || mesh.parent?.name || "unnamed";
+  }
+});
+check(
+  "no scenery mesh intrudes on the racing surface or barrier corridor",
+  sceneryMeshesChecked > 60 && sceneryWorstClear >= 1.0,
+  `${sceneryMeshesChecked} meshes/instances, closest ${sceneryWorstClear.toFixed(2)} m from the barrier lines (${sceneryWorstObject})`
+);
+check(
+  "marina basin and promenade stay clear of the barriers",
+  (sceneryInfo.clearances["marina basin rim"] ?? 0) >= 4,
+  `basin rim ${(sceneryInfo.clearances["marina basin rim"] ?? 0).toFixed(1)} m from the nearest barrier line`
 );
 
 console.log(failed ? `\n${failed} Yas Marina check(s) failed.` : "\nAll Yas Marina checks passed.");

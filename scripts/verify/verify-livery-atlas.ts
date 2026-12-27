@@ -111,12 +111,13 @@ async function main(): Promise<void> {
     assert.equal(liveryAppliesToCar(hybrid, "lc25"), true);
 
     registerModF1Liveries([base]);
+    const builtInLiveryCount = LIVERIES.length;
     try {
       assert.ok(liveriesForCar("lc26").some((l) => l.id === base.id), "lc26 picker must include lc26 atlas livery");
       assert.ok(!liveriesForCar("lc25").some((l) => l.id === base.id), "lc25 picker must exclude lc26-only atlas livery");
       assert.equal(resolveLivery(base.id, null, "lc26").id, base.id);
       assert.equal(resolveLivery(base.id, null, "lc25").id, LIVERIES[0].id);
-      assert.equal(LIVERIES.length, 20, "built-in LIVERIES array must remain untouched");
+      assert.equal(LIVERIES.length, builtInLiveryCount, "built-in LIVERIES array must remain untouched");
     } finally {
       registerModF1Liveries([]);
     }

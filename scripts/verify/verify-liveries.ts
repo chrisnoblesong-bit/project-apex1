@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import {
   buildCustomLivery,
   DEFAULT_CUSTOM_LIVERY,
+  liveriesForCar,
   liveryForDriverCode,
   resolveLivery,
   sanitizeCustomLivery,
@@ -166,6 +167,26 @@ check('custom colour picker builds, resolves, sanitizes and persists cleanly', (
   assert.equal(resolveLivery('retro_tri_92', custom).id, 'retro_tri_93');
   assert.equal(resolveLivery('retro_emerald_91', custom).id, 'retro_fluoro_09');
   assert.equal(resolveLivery('retro_powder_69', custom).id, 'retro_hornet_99');
+});
+
+check('2026 team paint schemes (Red Bull, McLaren, Ferrari, Aston Martin) are selectable for the LC26', () => {
+  const pool = liveriesForCar('lc26');
+  const want: readonly [string, string, string, string][] = [
+    ['team_redbull', 'Red Bull', 'redbull26', 'metallic'],
+    ['team_mclaren', 'McLaren', 'mclaren26', 'satin'],
+    ['team_ferrari', 'Ferrari', 'ferrari26', 'gloss'],
+    ['team_aston', 'Aston Martin', 'aston26', 'satin'],
+  ];
+  for (const [id, name, pattern, finish] of want) {
+    const l = pool.find((x) => x.id === id);
+    assert.ok(l, `${id} missing from the LC26 livery picker`);
+    assert.equal(l!.name, name);
+    assert.equal(l!.category, 'grid2026');
+    assert.equal(l!.visual?.pattern, pattern);
+    assert.equal(l!.visual?.finish, finish);
+    assert.equal(resolveLivery(id, null, 'lc26').id, id);
+    assert.ok(liveriesForCar('lc25').some((x) => x.id === id), `${id} should also be paintable on the LC25 body`);
+  }
 });
 
 console.log(`\n${passed} checks passed`);
