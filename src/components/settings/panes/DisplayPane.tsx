@@ -78,6 +78,7 @@ import {
 import { clampFov } from "@/lib/settings/player-settings";
 import { PHONE_HUD_PARTS, layoutMoved, withLayoutParts } from "@/lib/settings/hud-parts";
 import { useSettingsEnv } from "../env";
+import { TIME_OF_DAY_HOURS, TIME_OF_DAY_LABELS, TIME_OF_DAY_PRESETS, type TimeOfDayId } from "@/lib/sim/weather";
 import { SettingsCard } from "../fields";
 import { HUD_TOUCH_NOTE, HudLayoutPicker } from "../HudLayoutPicker";
 
@@ -99,6 +100,47 @@ function HudLayoutCard() {
   );
 }
 
+/** Time of day for the next drive and the session on track, saved with the player's conditions (persisted locally) */
+function TimeOfDaySettingsCard() {
+  const env = useSettingsEnv();
+  const tc = useTranslations("menu.conditions");
+  const current = env.settings.conditions.timeOfDay;
+  const clock = (h: number) => {
+    const m = Math.round(h * 60) % (24 * 60);
+    return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  };
+  const pick = (id: TimeOfDayId) => {
+    if (id === current) return;
+    env.update((s) => ({ ...s, conditions: { ...s.conditions, timeOfDay: id }, timeOfDayChosen: true }));
+  };
+  return (
+    <SettingsCard title={tc("timeOfDay")}>
+      <div className="flex flex-wrap gap-1.5 px-1 pb-1" role="radiogroup" aria-label={tc("timeOfDayGroup")}>
+        {TIME_OF_DAY_PRESETS.map((id) => {
+          const on = current === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => pick(id)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-lc-caption font-semibold transition-colors ${
+                on
+                  ? "border-lc-volt bg-lc-volt text-lc-void"
+                  : "border-lc-line bg-lc-void/55 text-lc-chalk hover:border-lc-volt/70 hover:text-lc-volt"
+              }`}
+            >
+              <span>{TIME_OF_DAY_LABELS[id]}</span>
+              <span className="lc-mono text-[0.6rem] opacity-70">{clock(TIME_OF_DAY_HOURS[id])}</span>
+            </button>
+          );
+        })}
+      </div>
+    </SettingsCard>
+  );
+}
+
 export function GraphicsTab() {
   const env = useSettingsEnv();
   const tx = useTranslations("settings.display.graphics");
@@ -111,6 +153,7 @@ export function GraphicsTab() {
     <>
     {/* Drawing on the CPU (hardware acceleration off in the browser): said first, until it is closed */}
     <SoftwareRenderNotice spot="settings" />
+    <TimeOfDaySettingsCard />
     <SettingsCard
       title={tx("title")}
       before={<RendererStatusRow />}
