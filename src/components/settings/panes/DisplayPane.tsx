@@ -20,6 +20,7 @@ import {
   maxVisibleCars,
   roadDetailBlur,
   boardWidget,
+  cinematicLook,
   deltaBar,
   defaultView,
   driverBody,
@@ -116,6 +117,7 @@ export function GraphicsTab() {
       rows={[
         quality,
         ...(ultraChosen ? [upscale] : []),
+        cinematicLook,
         sharpLow,
         renderScale,
         sharpen,
