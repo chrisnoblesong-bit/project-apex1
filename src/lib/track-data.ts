@@ -146,6 +146,8 @@ export interface BuiltTrackData {
   noShadowMaterials?: string[];
   /** Floodlight masts and tunnels of a circuit raced at night (track data `nightLighting`; venue-night-lighting.ts) */
   nightLighting?: NightLightingDef;
+  /** Painted run-off base colour (hex) for a circuit drawn with the procedural stand-in (Yas Marina's blue) */
+  runoffTint?: string;
   /** Start grid slots for this layout (behind the S/F line) */
   spawnGrid: GridSlotDef[];
   samples: TrackSamplePoint[];
@@ -1252,6 +1254,8 @@ export interface TrackMetaExtras {
   otherLayoutRoads?: [number, number][];
   /** A circuit raced under lights: its floodlight masts and covered stretches (scripts/tracks/night_lighting.py) */
   nightLighting?: NightLightingDef;
+  /** Painted run-off base colour (hex) for a circuit drawn with the procedural stand-in (track data `metadata.runoffTint`) */
+  runoffTint?: string;
   /**
    * Drive-plan check per car (scripts/ai/check-lines.ts): a flying AI lap on the full physics tracking the stored line.
    * The field drives a car on plans only where its check passed (no barrier hit, on the road, on the line, near the
@@ -2418,6 +2422,7 @@ export function getActiveTrackData(numSamples = GAME_TRACK_SAMPLES): BuiltTrackD
     noShadowMaterials,
     otherLayoutRoads: getActiveTrackMetadata().otherLayoutRoads,
     nightLighting: getActiveTrackMetadata().nightLighting,
+    runoffTint: getActiveTrackMetadata().runoffTint,
     spawnGrid: [...RWANDA_SPAWN_GRID],
     samples,
     totalLengthM: totalLength,

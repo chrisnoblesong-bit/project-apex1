@@ -809,17 +809,22 @@ function createRunoffPatternTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function createProceduralRunoffTexture(): THREE.CanvasTexture {
+function createProceduralRunoffTexture(tint?: string): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = 1024;
   const ctx = canvas.getContext("2d");
+  // A circuit's own painted run-off colour (metadata.runoffTint, e.g. Yas Marina's blue), else the default grey tarmac
+  const hex = tint && /^#[0-9a-fA-F]{6}$/.test(tint) ? tint : null;
+  const tr = hex ? parseInt(hex.slice(1, 3), 16) : 53;
+  const tg = hex ? parseInt(hex.slice(3, 5), 16) : 59;
+  const tb = hex ? parseInt(hex.slice(5, 7), 16) : 69;
   if (ctx) {
     // Band 0 (u in [0, 0.5], left side with u swapped so texture is unmirrored): inner verge at x=512, outer border at x=0
     // Band 1 (u in [0.5, 1], right side): inner verge at x=512, outer border at x=1024
     for (let band = 0; band < 2; band++) {
       const bx = band * 512;
-      ctx.fillStyle = "#353b45";
+      ctx.fillStyle = hex ?? "#353b45";
       ctx.fillRect(bx, 0, 512, 1024);
 
       // Subtle tarmac aggregate noise
@@ -827,7 +832,12 @@ function createProceduralRunoffTexture(): THREE.CanvasTexture {
         const x = bx + ((i * 7919) % 512);
         const y = (i * 104729) % 1024;
         const v = 46 + ((i * 31) % 24);
-        ctx.fillStyle = `rgb(${v},${v + 4},${v + 9})`;
+        if (hex) {
+          const d = v - 58;
+          ctx.fillStyle = `rgb(${Math.max(0, Math.min(255, tr + d))},${Math.max(0, Math.min(255, tg + d))},${Math.max(0, Math.min(255, tb + d))})`;
+        } else {
+          ctx.fillStyle = `rgb(${v},${v + 4},${v + 9})`;
+        }
         ctx.fillRect(x, y, 2, 2);
       }
 
@@ -1318,7 +1328,7 @@ export function buildCircuitScene(
   const runoffMesh = new THREE.Mesh(
     runoffGeom,
     new THREE.MeshStandardMaterial({
-      map: proceduralOnly ? createProceduralRunoffTexture() : createRunoffPatternTexture(),
+      map: proceduralOnly ? createProceduralRunoffTexture(track.runoffTint) : createRunoffPatternTexture(),
       vertexColors: false,
       roughness: 0.62,
       metalness: 0.04,
