@@ -5079,12 +5079,21 @@ export class DriveSession {
         onResize();
       });
     };
+    // iOS Safari can settle the new viewport (and its 100dvh) during the rotation animation, a few hundred ms after
+    // orientationchange: re-measure on staggered timers as well, so the canvas never keeps the old portrait aspect
+    let viewportTimers: number[] = [];
+    const onOrientationChange = () => {
+      onViewportChange();
+      for (const t of viewportTimers) window.clearTimeout(t);
+      viewportTimers = [60, 180, 420, 800].map((ms) => window.setTimeout(onResize, ms));
+    };
     const containerRo = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
     containerRo?.observe(container);
     window.addEventListener("resize", onResize);
-    window.addEventListener("orientationchange", onViewportChange);
-    document.addEventListener("fullscreenchange", onViewportChange);
-    document.addEventListener("webkitfullscreenchange", onViewportChange);
+    window.addEventListener("orientationchange", onOrientationChange);
+    window.screen?.orientation?.addEventListener?.("change", onOrientationChange);
+    document.addEventListener("fullscreenchange", onOrientationChange);
+    document.addEventListener("webkitfullscreenchange", onOrientationChange);
     window.visualViewport?.addEventListener("resize", onResize);
 
     // A hidden tab stops the frame loop: zero the wheel rather than leave it holding the last force
@@ -11327,11 +11336,13 @@ export class DriveSession {
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener(RECOVERY_EVENT, onRecoveryAsk);
       if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      for (const t of viewportTimers) window.clearTimeout(t);
       containerRo?.disconnect();
       window.removeEventListener("resize", onResize);
-      window.removeEventListener("orientationchange", onViewportChange);
-      document.removeEventListener("fullscreenchange", onViewportChange);
-      document.removeEventListener("webkitfullscreenchange", onViewportChange);
+      window.removeEventListener("orientationchange", onOrientationChange);
+      window.screen?.orientation?.removeEventListener?.("change", onOrientationChange);
+      document.removeEventListener("fullscreenchange", onOrientationChange);
+      document.removeEventListener("webkitfullscreenchange", onOrientationChange);
       window.visualViewport?.removeEventListener("resize", onResize);
       // The shared connection stays up (a circuit switch remounts this component)
       multiplayerSync.onStatusChange = undefined;

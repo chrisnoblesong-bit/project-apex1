@@ -38,6 +38,7 @@ import { disposeTree } from "@/lib/render/dispose-tree";
 import { venueModelFiles, type VenueModelFiles, type VenuePair } from "@/lib/venue-models";
 import { mobileClassGpu } from "@/lib/vr/headset";
 import { isXboxBrowser } from "@/lib/browser-support";
+import { buildYasMarinaScenery } from "@/lib/render/yas-marina-scenery";
 
 /** Nodes of fences, nets and wire whose materials have generic names (a model's "Track_Fences_Safety_Mesh") */
 const THIN_NODE = /fence|wire|chain|cage|catch|(^|[^a-z])net([^a-z]|$)/i;
@@ -951,12 +952,43 @@ function createProceduralBoardTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function createProceduralGroundTexture(): THREE.CanvasTexture {
+function createProceduralGroundTexture(desert = false): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = 1024;
   const ctx = canvas.getContext("2d");
-  if (ctx) {
+  if (ctx && desert) {
+    // Yas Marina / Abu Dhabi: warm desert sand with soft dune ripples and grain (no lawn stencil)
+    ctx.fillStyle = "#b48a5c";
+    ctx.fillRect(0, 0, 1024, 1024);
+    // Broad dune shading bands
+    for (let y = 0; y < 1024; y += 4) {
+      const w = Math.sin((y / 1024) * Math.PI * 6) * 0.5 + 0.5;
+      ctx.fillStyle = `rgba(${120 + Math.round(w * 34)},${86 + Math.round(w * 28)},${52 + Math.round(w * 18)},0.20)`;
+      ctx.fillRect(0, y, 1024, 4);
+    }
+    // Wind ripples
+    ctx.strokeStyle = "rgba(214, 180, 128, 0.22)";
+    ctx.lineWidth = 3;
+    for (let k = 0; k < 28; k++) {
+      ctx.beginPath();
+      const y0 = (k / 28) * 1024;
+      for (let x = 0; x <= 1024; x += 32) {
+        const y = y0 + Math.sin(x * 0.012 + k * 1.7) * 10;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    // Sand grain
+    for (let i = 0; i < 20000; i++) {
+      const x = (i * 7919) % 1024;
+      const y = (i * 104729) % 1024;
+      const d = (i * 17) % 22;
+      ctx.fillStyle = `rgb(${166 + d},${128 + d},${84 + d})`;
+      ctx.fillRect(x, y, 2, 2);
+    }
+  } else if (ctx) {
     ctx.fillStyle = "#3a5232";
     ctx.fillRect(0, 0, 1024, 1024);
     // Mowed turf stripes
@@ -982,7 +1014,7 @@ function createProceduralGroundTexture(): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(14, 14);
+  tex.repeat.set(desert ? 28 : 14, desert ? 28 : 14);
   tex.anisotropy = 8;
   return tex;
 }
@@ -1383,7 +1415,8 @@ export function buildCircuitScene(
     const groundMesh = new THREE.Mesh(
       groundGeom,
       new THREE.MeshStandardMaterial({
-        map: createProceduralGroundTexture(),
+        // Yas Marina: warm desert sand around the circuit; other stand-ins keep the proving-ground turf
+        map: createProceduralGroundTexture(track.id === "yas_marina"),
         roughness: 0.95,
         metalness: 0,
       })
@@ -1538,6 +1571,13 @@ export function buildCircuitScene(
     boardMesh.name = "ProceduralBoards";
     boardMesh.receiveShadow = true;
     fallbackGroup.add(boardMesh);
+
+    // Yas Marina Circuit (2021+, Abu Dhabi twilight): its iconic procedural scenery — the W Abu Dhabi hotel's
+    // glowing LED grid-shell arch over the hotel section, the marina basin with yachts, stadium floodlights,
+    // grandstands and pit building, date palms and a distant lit skyline (all placed outside the barrier corridor)
+    if (track.id === "yas_marina") {
+      fallbackGroup.add(buildYasMarinaScenery(track));
+    }
   }
 
   // ============================================================================
