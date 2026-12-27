@@ -43,8 +43,8 @@ import { mergeStaticMeshesByMaterial, skinMovingParts } from "@/lib/render/merge
 import { createOpponentLodController } from "@/lib/render/car-lod";
 
 /**
- * The 2026 Prototype's body (`public/cars/f12026/model/f12026.glb`): Qvist Designs' 2026 concept, ported by
- * `scripts/cars/port_qvist_f1.mjs`. On builds without the GLB `loadLc26Template()` resolves to null and the procedural
+ * The 2026 Prototype's body (`public/cars/f12026/model/f12026.glb`): Nimaxo's "F1 2026 Car 3D Model", ported by
+ * `scripts/cars/port_nimaxo_f1.py`. On builds without the GLB `loadLc26Template()` resolves to null and the procedural
  * car stays in place.
  *
  * Model space: +X left, +Y up, +Z forward, tyres on y = 0 — the same axes as the rig, so only a translation is needed.
