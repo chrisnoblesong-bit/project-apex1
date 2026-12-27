@@ -3263,10 +3263,26 @@ export const LibreCorsaSimulator: React.FC<LibreCorsaSimulatorProps> = ({ trackI
   // them to a centred 2.4:1 frame; a headset has its own
   const [windowSize, setWindowSize] = useState<{ w: number; h: number } | null>(null);
   useEffect(() => {
-    const read = () => setWindowSize({ w: window.innerWidth, h: window.innerHeight });
+    const read = () => setWindowSize((p) => (p && p.w === window.innerWidth && p.h === window.innerHeight ? p : { w: window.innerWidth, h: window.innerHeight }));
     read();
+    // Orientation: iOS Safari settles the rotated viewport a little after the event, so read again shortly after too
+    let timers: number[] = [];
+    const onOrient = () => {
+      read();
+      for (const t of timers) window.clearTimeout(t);
+      timers = [80, 240, 520, 850].map((ms) => window.setTimeout(read, ms));
+    };
     window.addEventListener("resize", read);
-    return () => window.removeEventListener("resize", read);
+    window.addEventListener("orientationchange", onOrient);
+    window.screen?.orientation?.addEventListener?.("change", onOrient);
+    window.visualViewport?.addEventListener("resize", read);
+    return () => {
+      for (const t of timers) window.clearTimeout(t);
+      window.removeEventListener("resize", read);
+      window.removeEventListener("orientationchange", onOrient);
+      window.screen?.orientation?.removeEventListener?.("change", onOrient);
+      window.visualViewport?.removeEventListener("resize", read);
+    };
   }, []);
   const tripleFrameRect: UiFrame | null = useMemo(
     () =>
