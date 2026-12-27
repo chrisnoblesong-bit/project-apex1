@@ -97,3 +97,10 @@ UI-RESEARCH-*.md
 !/public/tracks/yas_marina/
 !/public/tracks/monza/
 !/public/tracks/spa/
+# This fork ships the 2026 Prototype's body in public/ so Vercel serves it (Nimaxo, CC BY 4.0; CREDITS.md)
+!/public/cars/f12026/
+/public/cars/f12026/*
+!/public/cars/f12026/model/
+/public/cars/f12026/model/*
+!/public/cars/f12026/model/f12026.glb
+
