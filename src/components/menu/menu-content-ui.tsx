@@ -248,6 +248,9 @@ export const LiveryPicker: React.FC<{
     onChange(buildCustomLivery(next));
   };
 
+  // The custom colour picker swatch is hidden while the picker shows only the 12 2026 team liveries (playtest #23);
+  // saved "custom" paints still resolve through resolveLivery.
+  const CUSTOM_SWATCH_SHOWN = false;
   const groups = LIVERY_GROUPS.map((cat) => ({
     cat,
     label: LIVERY_CATEGORY_LABELS[cat],
@@ -312,7 +315,7 @@ export const LiveryPicker: React.FC<{
                 </button>
               );
             })}
-            {gi === 0 ? (
+            {CUSTOM_SWATCH_SHOWN && gi === 0 ? (
               <button
                 type="button"
                 role="radio"
@@ -337,7 +340,7 @@ export const LiveryPicker: React.FC<{
         ))}
       </div>
 
-      {isCustom ? (
+      {CUSTOM_SWATCH_SHOWN && isCustom ? (
         <div className="flex flex-col gap-2.5 rounded-lc-row border border-lc-line bg-lc-well p-2.5">
           {(["primary", "secondary", "accent"] as const).map((slot) => (
             <CustomColorSlot

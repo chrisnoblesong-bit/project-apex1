@@ -57,6 +57,7 @@ import { CarBrowser } from "./CarBrowser";
 import { SoftwareRenderNotice } from "./SoftwareRenderNotice";
 import { TrackOutline } from "./circuit-outline";
 import { ConditionsPanel } from "./ConditionsPanel";
+import { TimeOfDayQuickBar } from "./TimeOfDayQuickBar";
 import { RaceSetupPanel } from "./RaceSetupPanel";
 import { DEFAULT_RACE_SETUP, raceStartSuffix } from "@/lib/sim/race-setup";
 import { bestLapForCircuit } from "@/lib/sim/ghost-store";
@@ -1765,6 +1766,19 @@ export const TitleMenu: React.FC<TitleMenuProps> = (props) => {
                 <div className="grid grid-cols-1 gap-1 min-[360px]:grid-cols-2">
                   {byId(["circuit", "garage", "conditions", "leaderboard", "settings", "showroom"]).map((item) => row(item, "md"))}
                 </div>
+                {props.conditionsPanel ? (
+                  <TimeOfDayQuickBar
+                    conditions={props.conditionsPanel.conditions}
+                    trackTimeOfDay={props.conditionsPanel.trackTimeOfDay}
+                    onChangeConditions={props.conditionsPanel.onChangeConditions}
+                    held={Boolean(
+                      props.conditionsPanel.hostControlled ||
+                        props.conditionsPanel.roundControlled ||
+                        props.conditionsPanel.trialControlled
+                    )}
+                    className="rounded-lc-row border border-lc-line bg-lc-void/45 px-3 py-2"
+                  />
+                ) : null}
                 <div className="flex flex-wrap items-center gap-x-0.5 gap-y-0.5 border-t border-lc-line pt-2.5 short:pt-1.5">
                   {byId(["credits", "mods", "request", "support", "whatsNew"]).map((item) => row(item, "sm"))}
                 </div>
