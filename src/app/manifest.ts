@@ -16,7 +16,9 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: withBasePath("/play"),
     scope: withBasePath("/"),
     display: "fullscreen",
-    orientation: "landscape",
+    // Free rotation: the game lays out for portrait and landscape alike, and iPhone users must be able to turn the
+    // phone freely (a manifest lock to "landscape" kept an installed web app from rotating at all)
+    orientation: "any",
     // ui-allow: hex-in-style the browser reads the manifest, which cannot hold a CSS token (lc-void)
     background_color: "#08090D",
     // ui-allow: hex-in-style as above
