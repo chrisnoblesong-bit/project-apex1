@@ -452,13 +452,13 @@ const Credits: React.FC = () => {
           <CreditRow title={tx("carModelsTitle")}>
             {tx.rich("lc26Model", {
               car: "LC26 Prototype",
-              title: "F1 2026 concept (polygon model)",
-              author: "Qvist Designs",
+              title: "F1 2026 Car 3D Model",
+              author: "Nimaxo",
               wheelAuthor: "DeX",
               wheelModel: "AM26",
               site: "skfb.ly/pKNCK",
               t: iso,
-              a: out("https://qvistdesigns.framer.website/"),
+              a: out("https://sketchfab.com/Nimaxo"),
               s: out("https://skfb.ly/pKNCK"),
             })}
             {SEP}
