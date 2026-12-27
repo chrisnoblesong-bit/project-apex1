@@ -556,6 +556,12 @@
       "label": "Sharpen",
       "hint": "Sharpens edges and track surface detail after scaling"
     },
+    "cinematicLook": {
+      "label": "Cinematic look (GT7-style)",
+      "hint": "Photo-grade finish for High and Ultra: sharper canvas (up to 2x), higher-resolution soft shadows, ambient occlusion on touch screens, detailed clouds, further scenery detail, sharpening and a filmic tone curve",
+      "hintOff": "Available with Quality set to High or Ultra",
+      "off": "Requires Quality set to High or Ultra"
+    },
     "fpsCap": {
       "label": "Frame rate",
       "hint": "No limit matches your display's refresh rate. A lower cap reduces heat and steadies frame pacing.",
