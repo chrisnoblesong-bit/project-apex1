@@ -281,7 +281,9 @@ export const TIME_OF_DAY_HOURS: Record<TimeOfDayId, number> = {
   midday: 14,
   afternoon: 15,
   golden_hour: GOLDEN_HOUR_CLOCK_H,
-  dusk: 17.95,
+  // 17.55 (sun ~6.5 deg up, a warm low golden sun) rather than the old 18.0 (sun on the horizon), which left the
+  // twilight preset too dark to read on phone screens (playtest #23)
+  dusk: 17.6,
   night: 21.5,
 };
 

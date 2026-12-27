@@ -21,7 +21,7 @@ export const AI_DRIVERS: AiDriverDef[] = [
   { code: 'MUS', teamColorHex: '#ee1a10', pace: 0.968, aggression: 0.5, consistencyBias: -0.05 },
   { code: 'NYA', teamColorHex: '#27f4d2', pace: 0.961, aggression: -0.3, consistencyBias: 0.08 },
   { code: 'RUB', teamColorHex: '#636af4', pace: 0.954, aggression: 0.3, consistencyBias: -0.03 },
-  { code: 'HUY', teamColorHex: '#b6babd', pace: 0.947, aggression: -0.5, consistencyBias: 0 },
+  { code: 'HUY', teamColorHex: '#93a0ad', pace: 0.947, aggression: -0.5, consistencyBias: 0 },
 ];
 
 /** Further down the order, for a bigger field (`aiDriversFor`) */
@@ -30,8 +30,8 @@ export const AI_RESERVE_DRIVERS: AiDriverDef[] = [
   { code: 'KAR', teamColorHex: '#ff87bc', pace: 0.944, aggression: 0.1, consistencyBias: 0.04 },
   { code: 'NYU', teamColorHex: '#38a6ff', pace: 0.958, aggression: -0.1, consistencyBias: 0.02 },
   { code: 'BUT', teamColorHex: '#e2bc42', pace: 0.94, aggression: 0.4, consistencyBias: -0.02 },
-  { code: 'RUH', teamColorHex: '#eef2f6', pace: 0.936, aggression: -0.4, consistencyBias: 0.06 },
-  { code: 'KIB', teamColorHex: '#dc4468', pace: 0.947, aggression: 0.8, consistencyBias: -0.08 },
+  { code: 'RUH', teamColorHex: '#ffffff', pace: 0.936, aggression: -0.4, consistencyBias: 0.06 },
+  { code: 'KIB', teamColorHex: '#cfd6de', pace: 0.947, aggression: 0.8, consistencyBias: -0.08 },
 ];
 
 /** A field of `n` AI drivers: the five regulars, then the reserves */
