@@ -357,6 +357,14 @@ type EmblemKind =
 
 function emblemKindFor(pattern: LiveryPatternId): EmblemKind {
   switch (pattern) {
+    case "redbull26":
+      return "twinhorn";
+    case "mclaren26":
+      return "sunburst";
+    case "ferrari26":
+      return "shield";
+    case "aston26":
+      return "wings";
     case "papaya26":
       return "sunburst";
     case "rosso26":
@@ -871,6 +879,512 @@ function paintPatternGraphics(
 
   // 2) Pattern-specific authentic multi-zone colour blocking & geometric art
   switch (pattern) {
+    case "redbull26": {
+      // Red Bull RB22 (2026): high-gloss metallic blue body with racing-red sidepod/wing trim, a bright yellow nose
+      // cone tip, airbox crown and engine-cover stripe, and a dark carbon lower floor/wing
+      for (const isLeft of [true, false]) {
+        // Dark carbon lower floor & wing shadow along the bottom of the sidepod
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.75, 0.0],
+            [2.0, 0.0],
+            [1.6, 0.25],
+            [-2.75, 0.28],
+          ],
+          bodySecondary
+        );
+        // Bright yellow nose cone tip
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [2.18, 0.14],
+            [2.85, 0.14],
+            [2.85, 0.45],
+            [2.02, 0.45],
+          ],
+          stripeSecondary
+        );
+        // Yellow airbox top & engine-cover stripe
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-1.18, 0.66],
+            [-0.18, 0.72],
+            [-0.18, 1.15],
+            [-1.12, 1.15],
+          ],
+          stripeSecondary
+        );
+        // Racing-red charge flash across the engine cover & sidepod shoulder
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-1.95, 0.56],
+            [-0.95, 0.82],
+            [-0.35, 0.76],
+            [-0.65, 0.58],
+            [-1.75, 0.44],
+          ],
+          stripePrimary
+        );
+        // Red charging-horn crest over the engine cover
+        drawEmblem(ctx, "twinhorn", sideX(-0.78, isLeft), sideY(0.76, isLeft), 152, bodyBase, stripePrimary, stripeSecondary);
+        // Red sidepod highlight pinstripe
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [0.65, 0.28],
+            [-0.35, 0.30],
+            [-1.35, 0.42],
+          ],
+          stripePrimary,
+          9
+        );
+        // Rear wing endplate: blue with a red slash & yellow top edge
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.68, 0.36],
+            [-1.98, 0.36],
+            [-1.98, 0.96],
+            [-2.68, 0.96],
+          ],
+          bodyBase
+        );
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.64, 0.44],
+            [-2.02, 0.72],
+            [-2.02, 0.92],
+            [-2.64, 0.68],
+          ],
+          stripePrimary
+        );
+        strokeSideLine(ctx, isLeft, [[-2.64, 0.88], [-2.02, 0.88]], stripeSecondary, 9);
+      }
+      // TOP view: yellow nose tip & airbox surround, red front-wing flashes, metallic blue sheen down the spine
+      ctx.fillStyle = stripeSecondary;
+      ctx.fillRect(topX(2.15), topY(0.24), topW(0.72), topH(0.48));
+      ctx.fillRect(topX(-1.12), topY(0.24), topW(0.95), topH(0.48));
+      ctx.fillStyle = "rgba(190, 224, 255, 0.08)";
+      ctx.fillRect(topX(-2.55), topY(0.14), topW(5.1), topH(0.28));
+      for (const s of [-1, 1]) {
+        strokePoly(
+          ctx,
+          [
+            [topX(2.68), topY(s * 0.24)],
+            [topX(2.56), topY(s * 0.88)],
+          ],
+          stripePrimary,
+          14
+        );
+        strokePoly(
+          ctx,
+          [
+            [topX(2.22), topY(s * 0.16)],
+            [topX(2.22), topY(s * 0.0)],
+          ],
+          stripePrimary,
+          9
+        );
+      }
+      break;
+    }
+
+    case "mclaren26": {
+      // McLaren MCL40 (2026): Papaya orange nose/upper wedge + anthracite carbon flanks, engine cover & wings + white
+      // trim and a thin light-blue highlight blade along the papaya-to-carbon seam
+      for (const isLeft of [true, false]) {
+        // Anthracite exposed carbon rear engine cover & lower sidepod sweep
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.75, 0.0],
+            [0.65, 0.0],
+            [0.35, 0.34],
+            [-0.42, 0.56],
+            [-1.35, 0.78],
+            [-2.75, 0.85],
+          ],
+          carbonFill
+        );
+        // Carbon halo & roll hoop cowl
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-0.78, 0.72],
+            [0.68, 0.72],
+            [0.68, 1.15],
+            [-0.78, 1.15],
+          ],
+          carbonFill
+        );
+        // Sweeping papaya spear down the upper sidepod
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [0.55, 0.42],
+            [-0.25, 0.65],
+            [-1.18, 0.74],
+            [-1.08, 0.60],
+            [-0.20, 0.50],
+            [0.45, 0.30],
+          ],
+          bodyBase
+        );
+        // Crisp white trim just above the light-blue velocity blade
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [2.45, 0.36],
+            [0.75, 0.58],
+            [-0.38, 0.59],
+            [-1.32, 0.80],
+          ],
+          stripeSecondary,
+          4
+        );
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [2.45, 0.32],
+            [0.75, 0.54],
+            [-0.38, 0.55],
+            [-1.32, 0.76],
+          ],
+          stripePrimary,
+          8
+        );
+        // Rear wing endplate: carbon lower, papaya upper, light-blue accent slash
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.68, 0.36],
+            [-1.98, 0.36],
+            [-1.98, 0.96],
+            [-2.68, 0.96],
+          ],
+          carbonFill
+        );
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.64, 0.66],
+            [-2.02, 0.76],
+            [-2.02, 0.95],
+            [-2.64, 0.95],
+          ],
+          bodyBase
+        );
+        strokeSideLine(ctx, isLeft, [[-2.64, 0.65], [-2.02, 0.75]], stripePrimary, 8);
+      }
+      // TOP view: anthracite outer wings, halo & rear flanks framing a crisp papaya central wedge
+      ctx.fillStyle = carbonFill;
+      ctx.fillRect(0, 0, topX(-1.15), TOP_H);
+      drawTopSymmetricPoly(
+        ctx,
+        [
+          [-1.3, 0.22],
+          [0.35, 0.46],
+          [0.65, 0.95],
+          [-1.3, 0.95],
+        ],
+        carbonFill
+      );
+      drawTopSymmetricPoly(
+        ctx,
+        [
+          [1.82, 0.16],
+          [2.78, 0.16],
+          [2.78, 0.95],
+          [1.82, 0.95],
+        ],
+        carbonFill
+      );
+      drawTopSymmetricPoly(
+        ctx,
+        [
+          [1.92, 0.42],
+          [2.52, 0.42],
+          [2.64, 0.88],
+          [1.96, 0.88],
+        ],
+        bodyBase
+      );
+      // Light-blue twin nose & sidepod pinstripes with white edge on TOP
+      for (const s of [-1, 1]) {
+        strokePoly(
+          ctx,
+          [
+            [topX(2.65), topY(s * 0.08)],
+            [topX(1.2), topY(s * 0.16)],
+            [topX(0.35), topY(s * 0.44)],
+            [topX(-1.2), topY(s * 0.22)],
+          ],
+          stripePrimary,
+          8
+        );
+        strokePoly(
+          ctx,
+          [
+            [topX(2.65), topY(s * 0.11)],
+            [topX(1.2), topY(s * 0.19)],
+          ],
+          stripeSecondary,
+          3
+        );
+      }
+      break;
+    }
+
+    case "ferrari26": {
+      // Ferrari SF-26 (2026): lighter glossy Scuderia red with prominent crisp white around the cockpit, airbox,
+      // engine-cover top side & wing endplates, Modena yellow trim and a dark carbon lower floor
+      for (const isLeft of [true, false]) {
+        // Larger crisp white engine-cover / airbox block reaching forward around the cockpit
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-1.78, 0.50],
+            [-0.12, 0.58],
+            [-0.08, 1.15],
+            [-1.84, 1.15],
+          ],
+          bodySecondary
+        );
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-0.12, 0.66],
+            [0.70, 0.70],
+            [0.70, 1.15],
+            [-0.08, 1.15],
+          ],
+          bodySecondary
+        );
+        // Modena yellow + white twin accent stripes framing the white block
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [-1.80, 0.50],
+            [-0.12, 0.58],
+            [0.68, 0.66],
+          ],
+          stripePrimary,
+          8
+        );
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [-1.80, 0.46],
+            [-0.12, 0.54],
+            [0.68, 0.62],
+          ],
+          stripeSecondary,
+          4
+        );
+        // Lower dark carbon floor & sidepod undercut trim
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.0, 0.0],
+            [0.9, 0.0],
+            [0.8, 0.2],
+            [-1.95, 0.18],
+          ],
+          carbonFill
+        );
+        // Red & white rear wing endplate with Modena yellow chevron
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.68, 0.36],
+            [-1.98, 0.36],
+            [-1.98, 0.96],
+            [-2.68, 0.96],
+          ],
+          bodyBase
+        );
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.62, 0.60],
+            [-2.02, 0.60],
+            [-2.02, 0.94],
+            [-2.62, 0.94],
+          ],
+          bodySecondary
+        );
+        strokeSideLine(ctx, isLeft, [[-2.62, 0.66], [-2.02, 0.72]], stripePrimary, 7);
+      }
+      // TOP view: white engine-cover spine + cockpit surround, white rear-wing top & front-wing upper flap,
+      // Modena yellow nose twin stripes
+      ctx.fillStyle = bodySecondary;
+      ctx.fillRect(topX(-1.75), topY(0.34), topW(1.7), topH(0.68));
+      ctx.fillRect(topX(-0.35), topY(0.42), topW(0.85), topH(0.84));
+      ctx.fillRect(topX(-2.68), topY(0.58), topW(0.68), topH(1.16));
+      drawTopSymmetricPoly(
+        ctx,
+        [
+          [1.92, 0.18],
+          [2.48, 0.18],
+          [2.56, 0.88],
+          [1.96, 0.88],
+        ],
+        bodySecondary
+      );
+      ctx.fillStyle = stripePrimary;
+      ctx.fillRect(topX(0.82), topY(0.036), topW(1.95), topH(0.072));
+      for (const s of [-1, 1]) {
+        strokePoly(
+          ctx,
+          [
+            [topX(2.7), topY(s * 0.05)],
+            [topX(0.82), topY(s * 0.05)],
+          ],
+          stripeSecondary,
+          5
+        );
+        // Small Modena yellow roundel on the sidepod top deck
+        ctx.fillStyle = stripePrimary;
+        ctx.beginPath();
+        ctx.arc(topX(-0.15), topY(s * 0.56), 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = bodyBase;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+      break;
+    }
+
+    case "aston26": {
+      // Aston Martin AMR26 (2026): satin British Racing Green with electric lime pinstripes along the nose, sidepod
+      // crest, rear wing endplates and halo rim; dark carbon lower floor
+      for (const isLeft of [true, false]) {
+        // Dark carbon lower floor & sidepod undercut shadow
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.75, 0.0],
+            [1.8, 0.0],
+            [1.4, 0.24],
+            [-2.75, 0.26],
+          ],
+          bodySecondary
+        );
+        // Signature electric lime continuous aero pinstripe tracing nose -> sidepod -> engine cover
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [2.78, 0.28],
+            [1.45, 0.45],
+            [0.52, 0.56],
+            [-0.45, 0.54],
+            [-1.65, 0.60],
+          ],
+          stripePrimary,
+          9
+        );
+        // Sidepod crest lime line
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [0.95, 0.62],
+            [0.1, 0.66],
+            [-0.95, 0.62],
+          ],
+          stripePrimary,
+          6
+        );
+        // Halo rim lime accent
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [0.64, 0.84],
+            [0.12, 0.90],
+            [-0.32, 0.84],
+          ],
+          stripePrimary,
+          8
+        );
+        // Rear wing endplate: green with crisp lime trailing-edge L-stripe
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.68, 0.36],
+            [-1.98, 0.36],
+            [-1.98, 0.96],
+            [-2.68, 0.96],
+          ],
+          bodyBase
+        );
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [-2.62, 0.44],
+            [-2.62, 0.91],
+            [-2.04, 0.91],
+          ],
+          stripePrimary,
+          10
+        );
+      }
+      // TOP view: continuous electric lime nose & sidepod outline + leading-edge front wing accent
+      for (const s of [-1, 1]) {
+        strokePoly(
+          ctx,
+          [
+            [topX(2.74), topY(s * 0.08)],
+            [topX(1.35), topY(s * 0.16)],
+            [topX(0.5), topY(s * 0.48)],
+            [topX(-0.95), topY(s * 0.46)],
+            [topX(-1.85), topY(s * 0.18)],
+          ],
+          stripePrimary,
+          9
+        );
+        strokePoly(
+          ctx,
+          [
+            [topX(2.72), topY(s * 0.18)],
+            [topX(2.58), topY(s * 0.88)],
+          ],
+          stripePrimary,
+          12
+        );
+      }
+      break;
+    }
+
     case "papaya26": {
       // McLaren 2026-style: Papaya orange nose/upper wedge + dramatic exposed carbon flanks/rear + sky-blue blades
       for (const isLeft of [true, false]) {
@@ -2932,6 +3446,10 @@ function paintBrandingAndNumbers(
 
   const sideInk = (() => {
     switch (spec.pattern) {
+      case "redbull26":
+      case "mclaren26":
+      case "ferrari26":
+      case "aston26":
       case "papaya26":
       case "silver26":
       case "cobalt26":
@@ -3011,7 +3529,7 @@ function paintBrandingAndNumbers(
     });
 
     // Small team emblem on engine cover forward of shark fin (z = -0.52, y = 0.88)
-    if (spec.pattern !== "cobalt26") {
+    if (spec.pattern !== "cobalt26" && spec.pattern !== "redbull26") {
       drawEmblem(
         ctx,
         kind,
