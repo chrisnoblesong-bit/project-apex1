@@ -49,24 +49,29 @@ export function useTouchFrame(ref: RefObject<HTMLElement | null>): TouchFrame {
   const [frame, setFrame] = useState<TouchFrame>(() => readFrame(null));
   useLayoutEffect(() => {
     let rafId = 0;
+    let settleTimers: number[] = [];
     const update = () => setFrame((prev) => {
       const next = readFrame(ref.current);
       return sameFrame(prev, next) ? prev : next;
     });
     const onOrient = () => {
       update();
-      // Mobile browsers often settle safe-area insets and 100dvh a frame after orientationchange / fullscreenchange
+      // Mobile browsers often settle safe-area insets and 100dvh a frame after orientationchange / fullscreenchange;
+      // iOS Safari can take a few hundred ms more during the rotation animation, so re-read on staggered timers too
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
         rafId = 0;
         update();
       });
+      for (const t of settleTimers) window.clearTimeout(t);
+      settleTimers = [80, 220, 480, 820].map((ms) => window.setTimeout(update, ms));
     };
     update();
     const ro = new ResizeObserver(update);
     if (ref.current) ro.observe(ref.current);
     window.addEventListener("resize", update);
     window.addEventListener("orientationchange", onOrient);
+    window.screen?.orientation?.addEventListener?.("change", onOrient);
     document.addEventListener("fullscreenchange", onOrient);
     document.addEventListener("webkitfullscreenchange", onOrient);
     const vv = window.visualViewport;
@@ -74,9 +79,11 @@ export function useTouchFrame(ref: RefObject<HTMLElement | null>): TouchFrame {
     vv?.addEventListener("scroll", update);
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      for (const t of settleTimers) window.clearTimeout(t);
       ro.disconnect();
       window.removeEventListener("resize", update);
       window.removeEventListener("orientationchange", onOrient);
+      window.screen?.orientation?.removeEventListener?.("change", onOrient);
       document.removeEventListener("fullscreenchange", onOrient);
       document.removeEventListener("webkitfullscreenchange", onOrient);
       vv?.removeEventListener("resize", update);
