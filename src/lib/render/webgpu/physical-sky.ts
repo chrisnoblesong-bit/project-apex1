@@ -254,6 +254,8 @@ class WebGPUPhysicalSky implements NodePhysicalSky {
   private quality: SkyQuality = "high";
   private aerialAllowed = true;
   private touch: boolean;
+  /** The Cinematic look (golden-hour-environment.ts setCinematicLook): the clouds at the library's high preset */
+  private cinematic = false;
   private cloud = 0;
   private rain = 0;
   private sunElevationSin = 0.25;
@@ -427,12 +429,22 @@ class WebGPUPhysicalSky implements NodePhysicalSky {
   setQuality(quality: SkyQuality, aerialAllowed = quality === "high"): void {
     this.quality = quality;
     this.aerialAllowed = aerialAllowed;
-    const { preset, resolutionScale } = cloudsQualityFor(quality, this.touch);
+    const { preset, resolutionScale } = cloudsQualityFor(quality, this.touch, this.cinematic);
     const ctx = this.pass.cloudsContext;
     if (ctx.qualityPreset !== preset) ctx.qualityPreset = preset;
     ctx.resolutionScale = resolutionScale;
     ctx.lightShafts = false;
     this.applyLook();
+  }
+
+  /** The Cinematic look: more detailed volumetric clouds (cloudsQualityFor) */
+  setCinematic(on: boolean): void {
+    if (on === this.cinematic) return;
+    this.cinematic = on;
+    const ctx = this.pass.cloudsContext;
+    const { preset, resolutionScale } = cloudsQualityFor(this.quality, this.touch, this.cinematic);
+    if (ctx.qualityPreset !== preset) ctx.qualityPreset = preset;
+    ctx.resolutionScale = resolutionScale;
   }
 
   get showing(): boolean {
