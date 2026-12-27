@@ -495,6 +495,13 @@ export interface GraphicsSettings {
   /** Contrast-adaptive sharpening in the final post-processing pass (on by default on touch screens) */
   sharpen: boolean;
   /**
+   * The Cinematic look (GT7-inspired photo finish) on High and Ultra: a sharper canvas (2x pixel ratio on desktop,
+   * 1.75x on touch), higher-resolution soft sun shadows, ambient occlusion and soft shadows on touch screens too, the
+   * detailed volumetric clouds, further scenery detail, RCAS sharpening and the display pass's S-curve + vibrance
+   * grade (render/adaptive-quality.ts plan.cinematic). Off by default; Low and Medium are unaffected
+   */
+  cinematicLook: boolean;
+  /**
    * Ultra's upscaling (render/adaptive-quality.ts UpscaleMode): the share of the screen the scene draws at before
    * Ultra's temporal resolve fills it in. Ultra only (WebGPU); Native is the full resolution
    */
@@ -809,6 +816,7 @@ export const DEFAULT_GRAPHICS_SETTINGS: GraphicsSettings = {
   fpsCap: 0,
   sharpLow: false,
   sharpen: false,
+  cinematicLook: false,
   upscale: UPSCALE_DEFAULT,
   roadDetailBlur: false,
   displayTimePose: false,
@@ -1346,6 +1354,8 @@ function parseGraphics(v: unknown): GraphicsSettings {
     fpsCap: FPS_CAPS.includes(v.fpsCap as FpsCap) ? (v.fpsCap as FpsCap) : d.fpsCap,
     sharpLow: bool(v.sharpLow, d.sharpLow),
     sharpen: bool(v.sharpen, d.sharpen),
+    // Saves from before the setting: off
+    cinematicLook: bool(v.cinematicLook, d.cinematicLook),
     upscale: oneOf(v.upscale, UPSCALE_MODES, d.upscale),
     roadDetailBlur: bool(v.roadDetailBlur, d.roadDetailBlur),
     displayTimePose: bool(v.displayTimePose, d.displayTimePose),
