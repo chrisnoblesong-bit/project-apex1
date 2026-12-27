@@ -1206,6 +1206,18 @@ export const sharpen = toggle({
   ...graphics("sharpen"),
 });
 
+/**
+ * The Cinematic look (render/adaptive-quality.ts plan.cinematic): High's plan drawn sharper and cleaner, in a
+ * GT7-inspired photographic finish. High and Ultra only: Low and Medium are left as they were (off with a reason)
+ */
+export const cinematicLook = toggle({
+  id: "cinematicLook",
+  get label() { return rt("cinematicLook.label"); },
+  hint: (env) => rt(env.settings.graphics.quality === "low" || env.settings.graphics.quality === "medium" ? "cinematicLook.hintOff" : "cinematicLook.hint"),
+  off: (env) => (env.settings.graphics.quality === "low" || env.settings.graphics.quality === "medium" ? rt("cinematicLook.off") : null),
+  ...graphics("cinematicLook"),
+});
+
 export const frameRate = choice("select", {
   id: "fpsCap",
   get label() { return rt("fpsCap.label"); },
