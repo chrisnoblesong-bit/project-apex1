@@ -41,7 +41,7 @@ export const DEFAULT_KEY_FILE = path.join(ROOT, ".content-key");
  * scripts/verify/verify-sealed-content.ts checks the list against the cars' licences (src/lib/cars/car-registry.ts).
  */
 export const PLAIN_MODELS = [
-  "cars/f12026/", // LC26 Prototype: Qvist Designs' body and DeX's steering wheel, CC BY 4.0
+  "cars/f12026/", // LC26 Prototype: Nimaxo's body and DeX's steering wheel, CC BY 4.0
   "cars/lc25/", // LC25 Prototype: shunqi's F1 2025 McLaren MCL39 body and DeX's steering wheel, CC BY 4.0
   "cars/lc-lmdh/", // LC-LMDH: kilianhoffmann13's body, CC BY 4.0
   "cars/amg-gt3-evo/", // Mercedes-AMG GT3 Evo: Vecarz, CC BY-NC-SA 4.0
