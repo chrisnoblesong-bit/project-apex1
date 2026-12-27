@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import {
   buildCustomLivery,
   DEFAULT_CUSTOM_LIVERY,
+  LIVERIES,
   liveriesForCar,
   liveryForDriverCode,
   resolveLivery,
@@ -147,7 +148,7 @@ check('custom colour picker builds, resolves, sanitizes and persists cleanly', (
     { id: resolved.id, primary: resolved.primary, secondary: resolved.secondary, accent: resolved.accent },
     { id: 'custom', primary: '#12ab34', secondary: '#0a0b0c', accent: '#ff8800' },
   );
-  assert.equal(resolveLivery('nonexistent_livery', custom).id, 'librecorsa');
+  assert.equal(resolveLivery('nonexistent_livery', custom).id, 'team_redbull');
 
   const sanitized = sanitizeCustomLivery({ primary: 'red', secondary: '#112233', accent: 42 });
   assert.equal(sanitized.primary, DEFAULT_CUSTOM_LIVERY.primary);
@@ -162,21 +163,41 @@ check('custom colour picker builds, resolves, sanitizes and persists cleanly', (
   assert.equal(afterReset.liveryId, 'custom');
   assert.deepEqual(afterReset.customLivery, saved.customLivery);
 
-  // Legacy IDs alias cleanly so previously saved player settings keep working
-  assert.equal(resolveLivery('oracle_red_bull', custom).id, 'grid26_cobalt');
-  assert.equal(resolveLivery('retro_tri_92', custom).id, 'retro_tri_93');
-  assert.equal(resolveLivery('retro_emerald_91', custom).id, 'retro_fluoro_09');
-  assert.equal(resolveLivery('retro_powder_69', custom).id, 'retro_hornet_99');
+  // Legacy IDs alias cleanly so previously saved player settings keep working (old fictional defaults -> team liveries)
+  assert.equal(resolveLivery('oracle_red_bull', custom).id, 'team_redbull');
+  assert.equal(resolveLivery('grid26_papaya', custom).id, 'team_mclaren');
+  assert.equal(resolveLivery('grid26_rosso', custom).id, 'team_ferrari');
+  assert.equal(resolveLivery('grid26_cobalt', custom).id, 'team_racingbulls');
+  assert.equal(resolveLivery('librecorsa', custom).id, 'team_redbull');
+  assert.equal(resolveLivery('aurora', custom).id, 'team_mclaren');
+  assert.equal(resolveLivery('verdant', custom).id, 'team_aston');
+  assert.equal(resolveLivery('retro_tri_92', custom).id, 'team_redbull');
+  assert.equal(resolveLivery('retro_emerald_91', custom).id, 'team_aston');
+  assert.equal(resolveLivery('retro_powder_69', custom).id, 'team_apxgp');
 });
 
-check('2026 team paint schemes (Red Bull, McLaren, Ferrari, Aston Martin) are selectable for the LC26', () => {
-  const pool = liveriesForCar('lc26');
+check('the registry holds exactly the twelve 2026 team liveries (no fictional defaults left)', () => {
   const want: readonly [string, string, string, string][] = [
     ['team_redbull', 'Red Bull', 'redbull26', 'metallic'],
     ['team_mclaren', 'McLaren', 'mclaren26', 'satin'],
     ['team_ferrari', 'Ferrari', 'ferrari26', 'gloss'],
     ['team_aston', 'Aston Martin', 'aston26', 'satin'],
+    ['team_mercedes', 'Mercedes', 'mercedes26', 'metallic'],
+    ['team_racingbulls', 'Racing Bulls', 'racingbulls26', 'gloss'],
+    ['team_alpine', 'Alpine', 'alpine26', 'metallic'],
+    ['team_williams', 'Williams', 'williams26', 'gloss'],
+    ['team_haas', 'Haas', 'haas26', 'satin'],
+    ['team_audi', 'Audi', 'audi26', 'metallic'],
+    ['team_cadillac', 'Cadillac', 'cadillac26', 'gloss'],
+    ['team_apxgp', 'APXGP', 'apxgp26', 'metallic'],
   ];
+  assert.equal(LIVERIES.length, 12, `expected exactly 12 liveries, got ${LIVERIES.length}: ${LIVERIES.map((l) => l.id).join(', ')}`);
+  assert.deepEqual(LIVERIES.map((l) => l.id), want.map((w) => w[0]));
+  for (const old of ['librecorsa', 'aurora', 'verdant', 'grid26_papaya', 'retro_red_white', 'retro_tri_93']) {
+    assert.ok(!LIVERIES.some((l) => l.id === old), `old fictional livery ${old} must be gone from the registry`);
+  }
+  const pool = liveriesForCar('lc26');
+  assert.equal(pool.length, 12);
   for (const [id, name, pattern, finish] of want) {
     const l = pool.find((x) => x.id === id);
     assert.ok(l, `${id} missing from the LC26 livery picker`);
@@ -184,9 +205,19 @@ check('2026 team paint schemes (Red Bull, McLaren, Ferrari, Aston Martin) are se
     assert.equal(l!.category, 'grid2026');
     assert.equal(l!.visual?.pattern, pattern);
     assert.equal(l!.visual?.finish, finish);
+    assert.ok(l!.visual?.sponsors.title && l!.visual?.sponsors.wing && l!.visual?.sponsors.nose && l!.visual?.sponsors.halo && l!.visual?.sponsors.tech);
+    // No real sponsor wordmarks in the fictional sponsor slots
+    const sponsorText = Object.values(l!.visual!.sponsors).join(' ').toUpperCase();
+    for (const real of ['ORACLE', 'PETRONAS', 'ARAMCO', 'TOMMY', 'EXPENSIFY', 'IWC', 'RED BULL', 'McLAREN', 'FERRARI', 'MERCEDES', 'ASTON', 'HAAS', 'AUDI', 'CADILLAC', 'WILLIAMS', 'ALPINE']) {
+      if (id === 'team_apxgp') continue;
+      assert.ok(!sponsorText.includes(real), `${id} sponsor slots contain a real team name: ${real}`);
+    }
     assert.equal(resolveLivery(id, null, 'lc26').id, id);
     assert.ok(liveriesForCar('lc25').some((x) => x.id === id), `${id} should also be paintable on the LC25 body`);
   }
+  // Falls back to the first team livery (Red Bull) for a removed default
+  assert.equal(resolveLivery(null, null, 'lc26').id, 'team_redbull');
+  assert.equal(resolveLivery('something_removed', null, 'lc26').id, 'team_redbull');
 });
 
 console.log(`\n${passed} checks passed`);

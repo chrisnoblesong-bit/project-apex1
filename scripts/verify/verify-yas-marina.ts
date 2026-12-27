@@ -13,7 +13,7 @@ import path from "node:path";
 import * as THREE from "three";
 import { REPO_TRACK_IDS } from "../../src/lib/hosted-content";
 import { DEFAULT_GRID_SLOTS, gridSlotsOf } from "../../src/lib/net/grid-slots";
-import { buildYasMarinaSceneryDetailed, YAS_ARCH_MIN_CLEARANCE_M, YAS_SAFETY_CLEARANCE_M } from "../../src/lib/render/yas-marina-scenery";
+import { buildYasMarinaSceneryDetailed, YAS_ARCH_MIN_CLEARANCE_M, YAS_GANTRY_MIN_CLEARANCE_M, YAS_SAFETY_CLEARANCE_M } from "../../src/lib/render/yas-marina-scenery";
 import { createLc25Sim } from "../../src/lib/sim/f12025-car/Lc25Sim";
 import { getActiveTrackData, setActiveTrack, type RawTrackJson } from "../../src/lib/track-data";
 import { CIRCUIT_VENUES, LISTED_TRACKS, TRACKS, getTrackInfo, trackDefaultTimeOfDay, type TrackInfo } from "../../src/lib/track-registry";
@@ -42,7 +42,7 @@ check(
     getTrackInfo(ID).id === ID,
   entry ? `${entry.name}, ${entry.quality}, ${entry.credit?.license}` : "missing"
 );
-check("default time of day is dusk (twilight race)", trackDefaultTimeOfDay(ID) === "dusk", String(trackDefaultTimeOfDay(ID)));
+check("default time of day is afternoon (crisp bright daylight; dusk stays a pick)", trackDefaultTimeOfDay(ID) === "afternoon", String(trackDefaultTimeOfDay(ID)));
 
 console.log("\nTrack data and geometry");
 check("track_data.json exists", existsSync(DATA_PATH));
@@ -301,7 +301,7 @@ check(
 );
 
 // ---- Procedural Yas Marina scenery: present, outside the corridor, arch clears >= 14 m over the track ------
-console.log("\nProcedural Yas Marina scenery (W hotel arch, marina, floodlights, stands, palms, skyline)");
+console.log("\nProcedural Yas Marina scenery (W hotel arch, marina, floodlights, stands, palms, skyline, landmarks)");
 const sceneryInfo = buildYasMarinaSceneryDetailed(track);
 const sceneryRoot = sceneryInfo.group;
 sceneryRoot.updateMatrixWorld(true);
@@ -334,11 +334,35 @@ sceneryRoot.traverse((o) => {
   namedMeshes.set(n, (namedMeshes.get(n) ?? 0) + 1);
 });
 check(
-  "scenery builds the W hotel arch, marina basin, floodlights, stands, palms and skyline",
-  ["YasMarina_WHotelArch", "YasMarina_MarinaBasin", "YasMarina_Floodlights", "YasMarina_MainGrandstand", "YasMarina_NorthGrandstand", "YasMarina_WestGrandstand", "YasMarina_PitBuilding", "YasMarina_Palms", "YasMarina_Skyline"].every((name) =>
-    Boolean(sceneryRoot.getObjectByName(name))
-  ),
-  [...namedMeshes.keys()].join(", ")
+  "scenery builds the W hotel arch, marina (piers + yachts), floodlights, stands, palms, skyline, landmarks, gantries, catch fence and villas",
+  [
+    "YasMarina_WHotelArch",
+    "YasMarina_MarinaBasin",
+    "YasMarina_Floodlights",
+    "YasMarina_MainGrandstand",
+    "YasMarina_NorthGrandstand",
+    "YasMarina_WestGrandstand",
+    "YasMarina_PitBuilding",
+    "YasMarina_Palms",
+    "YasMarina_Skyline",
+    "YasMarina_FerrariWorldCanopy",
+    "YasMarina_SunTower",
+    "YasMarina_Piers",
+    "YasMarina_Gantries",
+    "YasMarina_CatchFence",
+    "YasMarina_Hospitality",
+  ].every((name) => Boolean(sceneryRoot.getObjectByName(name))),
+  [...namedMeshes.keys()].slice(0, 30).join(", ")
+);
+let yachtCount = 0;
+sceneryRoot.traverse((o) => {
+  if (o.name === "Yacht") yachtCount++;
+});
+check("expanded marina: 10-12 yachts and floating piers with bollard lights", yachtCount >= 10 && yachtCount <= 12 && Boolean(sceneryRoot.getObjectByName("YasMarina_Piers")), `${yachtCount} yachts + piers`);
+check(
+  "Ferrari World-inspired red tri-form canopy and Sun Tower beacon stand far outside the barrier corridor",
+  sceneryInfo.ferrariWorldClearanceM >= 100 && sceneryInfo.sunTowerClearanceM >= 100,
+  `canopy ${sceneryInfo.ferrariWorldClearanceM.toFixed(0)} m, Sun Tower ${sceneryInfo.sunTowerClearanceM.toFixed(0)} m from the nearest barrier line`
 );
 
 // The arch ribs/crown over the track: every vertex within the barrier corridor must sit >= 14 m up
@@ -369,6 +393,37 @@ check(
   "arch legs and hotel wings stand outside the barrier corridor",
   sceneryInfo.archLegClearanceM >= YAS_SAFETY_CLEARANCE_M,
   `min leg clearance ${sceneryInfo.archLegClearanceM.toFixed(2)} m`
+);
+
+// DRS gantry decks over the track: each spans the whole barrier corridor and sits >= 14 m above the road
+let gantryMinOverTrack = Infinity;
+let gantriesChecked = 0;
+const gv = new THREE.Vector3();
+const gantryBox = new THREE.Box3();
+sceneryRoot.traverse((o) => {
+  const mesh = o as THREE.Mesh;
+  if (!mesh.isMesh || mesh.name !== "YasMarinaGantry_deck") return;
+  const station = Number((mesh.parent?.name ?? "").replace("YasMarinaGantry_", "")) || 210;
+  const sample = track.getSampleAtDistance(station);
+  gantryBox.setFromObject(mesh);
+  const pos = mesh.geometry.getAttribute("position");
+  let latMin = Infinity;
+  let latMax = -Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    gv.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+    const proj = track.projectWorldToTrack(gv.x, gv.z, station);
+    latMin = Math.min(latMin, proj.lateralOffset);
+    latMax = Math.max(latMax, proj.lateralOffset);
+  }
+  const spans = latMin <= -(sample.wallLeftM! + 1.0) && latMax >= sample.wallRightM! + 1.0;
+  const heightOverRoad = gantryBox.min.y - sample.position.y;
+  gantryMinOverTrack = Math.min(gantryMinOverTrack, heightOverRoad);
+  if (spans && heightOverRoad >= YAS_GANTRY_MIN_CLEARANCE_M) gantriesChecked++;
+});
+check(
+  "DRS lighting gantries span the track with >= 14 m clearance over the racing surface",
+  gantriesChecked === 4 && gantryMinOverTrack >= YAS_GANTRY_MIN_CLEARANCE_M && sceneryInfo.gantryMinClearanceM >= YAS_GANTRY_MIN_CLEARANCE_M,
+  `${gantriesChecked}/4 gantries span the corridor; lowest deck point over the road ${gantryMinOverTrack.toFixed(2)} m, reported ${sceneryInfo.gantryMinClearanceM.toFixed(2)} m`
 );
 
 // Every other scenery mesh: oriented box edges sampled against all barrier wall points
@@ -403,6 +458,7 @@ sceneryRoot.traverse((o) => {
   if (!mesh.isMesh) return;
   // the arch ribs/crown/bars/legs are checked above (elevated over the corridor / leg clearance)
   if (/^WHotelArch_/.test(mesh.name)) return;
+  if (/^YasMarinaGantry_/.test(mesh.name)) return;
   const geo = mesh.geometry as THREE.BufferGeometry;
   if (!geo.boundingBox) geo.computeBoundingBox();
   const bb = geo.boundingBox!;
