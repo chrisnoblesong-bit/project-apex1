@@ -34,12 +34,36 @@ uv run --python 3.14 --no-project --with numpy --with scipy --with opencv-python
       - `WHEEL_xx_RIM` (rotating wheel rim, spokes, hub, and brake disc)
       - `WHEEL_xx_TYRE` (single-primitive tyre mesh for `installTyreDeformation`)
 
-# 2026 Prototype body (`port_qvist_f1.mjs`)
+# 2026 Prototype body (`port_nimaxo_f1.py`)
 
-`port_qvist_f1.mjs` builds the 2026 Prototype's body, `public/cars/f12026/model/f12026.glb`, from Qvist Designs'
-"F1 2026 concept (polygon model)" (CC BY 4.0, [qvistdesigns.framer.website](https://qvistdesigns.framer.website/); its GLB is not in the
-repository), in the layout
-`src/lib/lc26-car-model.ts` reads:
+`port_nimaxo_f1.py` builds the 2026 Prototype's body, `public/cars/f12026/model/f12026.glb`, from Nimaxo's
+"F1 2026 Car 3D Model" (CC BY 4.0, [sketchfab.com/Nimaxo](https://sketchfab.com/Nimaxo), FetchCFD project 4846
+[fetchcfd.com/view-project/4846-f1-2026-car-3d-model](https://fetchcfd.com/view-project/4846-f1-2026-car-3d-model); its GLB
+is not in the repository), in the layout `src/lib/lc26-car-model.ts` reads:
+
+```bash
+python3 scripts/cars/port_nimaxo_f1.py path/to/nimaxo_f1_2026.glb public/cars/f12026/model/f12026.glb
+node scripts/cars/compress-car-glb.mjs public/cars/f12026/model/f12026.glb   # meshopt; positions stay float
+```
+
+- **Source**: five meshes with a baked livery texture — the body in two chunks, the rear light, the tyres and the wheel
+  covers. The body is re-materialed: the livery texture is sampled per triangle to split paint from carbon (all black =
+  carbon), the cockpit recess becomes `INT_cockpit`, the wheel covers and wheel-internal discs move onto the per-corner
+  `WHEEL_xx_RIM`, and the F1/FIA/Pirelli livery textures are dropped (the 12 liveries are painted procedurally in
+  `src/lib/render/f1-livery-painter.ts`).
+- **Frame**: metres, +X left, +Y up, +Z forward, tyres on y = 0, the front axle at z = 1.5045, wheelbase 3.400 m (the
+  Nimaxo model is scaled by 3.400 / 7.290411). It carries no active-aero flaps, suspension arms, brake discs, mirror
+  glass or driver of its own; the game adds the AM26 steering wheel, helmet, driver figure, wheel blur and rain light.
+- **From the AM26** (`scripts/cars/sources/am26-steering-wheel.glb`, `--steer-from`): `STEER_BASE` (steering wheel,
+  shift lights, display) and the root's `cameras`. That file is DeX's AM26 (CC BY 4.0) cut down to its `LC26` root
+  (with its `cameras` and `steerBase` extras) and `STEER_BASE` subtree. The root's `helmet.pos` places the game's own
+  helmet.
+
+## Earlier body (`port_qvist_f1.mjs`)
+
+The car's previous body was Qvist Designs' "F1 2026 concept (polygon model)" (CC BY 4.0,
+[qvistdesigns.framer.website](https://qvistdesigns.framer.website/)). `port_qvist_f1.mjs` stays for the files drawn from
+it (the livery templates in `docs/livery-templates/lc26/`):
 
 ```bash
 node --max-old-space-size=12288 scripts/cars/port_qvist_f1.mjs path/to/f1_2026_concept_polygon_model.glb
