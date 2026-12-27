@@ -740,13 +740,13 @@ function colorCurve(keys: readonly Key[], x: number, out: THREE.Color): THREE.Co
 // Keys by sun elevation (deg). Each passes through the golden-hour constant at 14 deg, and extends smoothly into
 // moonlit night below -3 deg while keeping dawn..noon curves identical.
 const SUN_COLOR_KEYS: readonly Key[] = [[-18, 0x7692c8], [-6, 0x8088b2], [-2, 0xff6a2a], [4, 0xffa262], [14, SUN_COLOR], [35, 0xfff4e8], [70, 0xfff8f2]];
-const SUN_INTENSITY_KEYS: readonly Key[] = [[-18, 0.72], [-6, 0.35], [-3, 0.18], [1, 0.8], [6, 3.0], [14, SUN_INTENSITY], [35, 5.8], [70, 6.2]];
+const SUN_INTENSITY_KEYS: readonly Key[] = [[-18, 0.72], [-6, 0.35], [-3, 0.18], [1, 1.2], [6, 3.6], [14, SUN_INTENSITY], [35, 5.8], [70, 6.2]];
 // The sky's prefiltered environment already lights everything from the sky dome; by day this fill stays a trace,
 // while at night a cool moonlit ambient floor keeps unlit track edges, kerbs and barriers readable (never pitch black).
-const FILL_INTENSITY_KEYS: readonly Key[] = [[-18, 0.22], [-8, 0.20], [-3, 0.15], [4, 0.1], [14, FILL_INTENSITY], [40, 0.17], [70, 0.19]];
+const FILL_INTENSITY_KEYS: readonly Key[] = [[-18, 0.22], [-8, 0.20], [-3, 0.17], [4, 0.18], [14, FILL_INTENSITY], [40, 0.17], [70, 0.19]];
 const FOG_COLOR_KEYS: readonly Key[] = [[-18, 0x0b1224], [-8, 0x1a2138], [-3, 0x5e5468], [4, 0xd49c7c], [14, FOG_COLOR], [35, 0xd8dade], [70, 0xc8d4e2]];
-const ENV_INTENSITY_KEYS: readonly Key[] = [[-18, 0.36], [-8, 0.36], [-3, 0.42], [4, 0.7], [14, 1], [70, 1.1]];
-const EXPOSURE_KEYS: readonly Key[] = [[-18, 1.85], [-8, 1.72], [-3, 1.55], [4, 1.32], [14, EXPOSURE], [35, 1.08], [70, 1.05]];
+const ENV_INTENSITY_KEYS: readonly Key[] = [[-18, 0.36], [-8, 0.36], [-3, 0.46], [4, 0.86], [14, 1], [70, 1.1]];
+const EXPOSURE_KEYS: readonly Key[] = [[-18, 1.85], [-8, 1.72], [-3, 1.62], [4, 1.44], [14, EXPOSURE], [35, 1.08], [70, 1.05]];
 const SKY_FILL_KEYS: readonly Key[] = SKY_FILL.colorKeys.map(([e, c]) => [e, c] as Key);
 /** `c` scaled to `ref`'s luminance (linear), keeping its hue */
 function matchLuminance(c: THREE.Color, ref: THREE.Color): THREE.Color {

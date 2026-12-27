@@ -365,6 +365,22 @@ function emblemKindFor(pattern: LiveryPatternId): EmblemKind {
       return "shield";
     case "aston26":
       return "wings";
+    case "mercedes26":
+      return "twinbolt";
+    case "racingbulls26":
+      return "chevronA";
+    case "alpine26":
+      return "chevronA";
+    case "williams26":
+      return "monogramW";
+    case "haas26":
+      return "twinbolt";
+    case "audi26":
+      return "monolith";
+    case "cadillac26":
+      return "crest";
+    case "apxgp26":
+      return "shield";
     case "papaya26":
       return "sunburst";
     case "rosso26":
@@ -1380,6 +1396,898 @@ function paintPatternGraphics(
           ],
           stripePrimary,
           12
+        );
+      }
+      break;
+    }
+
+    case "mercedes26": {
+      // Mercedes-AMG W17 (2026): deep carbon black lower body & wings, metallic silver upper nose / airbox / engine
+      // cover block, Petronas-inspired turquoise flow line along the nose and sidepod edge, diagonal striped silver
+      // sidepod-top motif and a turquoise halo rim + rear wing trailing L
+      for (const isLeft of [true, false]) {
+        // Metallic silver upper airbox / engine-cover block
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-1.62, 0.70],
+            [-0.1, 0.78],
+            [-0.05, 1.15],
+            [-1.68, 1.15],
+          ],
+          bodySecondary
+        );
+        // Silver wedge sweeping along the top of the nose cone
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [2.78, 0.22],
+            [2.05, 0.28],
+            [1.25, 0.38],
+            [1.32, 0.46],
+            [2.05, 0.38],
+            [2.78, 0.33],
+          ],
+          bodySecondary
+        );
+        // Signature turquoise flow line: nose -> sidepod edge -> engine cover
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [2.78, 0.28],
+            [1.5, 0.46],
+            [0.55, 0.58],
+            [-0.45, 0.58],
+            [-1.75, 0.68],
+          ],
+          stripePrimary,
+          9
+        );
+        // Second, thinner flow line under it
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [0.65, 0.52],
+            [-0.4, 0.52],
+            [-1.55, 0.60],
+          ],
+          stripePrimary,
+          5
+        );
+        // Diagonal striped silver / black motif along the top of the sidepod
+        for (let k = 0; k < 5; k++) {
+          const z0 = 0.34 - k * 0.17;
+          drawSidePoly(
+            ctx,
+            isLeft,
+            [
+              [z0, 0.64],
+              [z0 - 0.07, 0.64],
+              [z0 - 0.17, 0.80],
+              [z0 - 0.10, 0.80],
+            ],
+            bodySecondary
+          );
+        }
+        // Turquoise halo rim accent
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [0.66, 0.86],
+            [0.14, 0.92],
+            [-0.3, 0.86],
+          ],
+          stripePrimary,
+          9
+        );
+        // Rear wing endplate: black with turquoise trailing L
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.68, 0.36],
+            [-1.98, 0.36],
+            [-1.98, 0.96],
+            [-2.68, 0.96],
+          ],
+          bodyBase
+        );
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [-2.62, 0.44],
+            [-2.62, 0.91],
+            [-2.04, 0.91],
+          ],
+          stripePrimary,
+          10
+        );
+      }
+      // TOP view: silver engine-cover spine and nose flanks, turquoise twin outline, silver front-wing flash
+      ctx.fillStyle = bodySecondary;
+      ctx.fillRect(topX(-1.9), topY(0.27), topW(1.95), topH(0.54));
+      ctx.fillRect(topX(2.05), topY(0.06), topW(0.73), topH(0.12));
+      drawTopSymmetricPoly(
+        ctx,
+        [
+          [1.92, 0.16],
+          [2.5, 0.16],
+          [2.58, 0.42],
+          [1.96, 0.42],
+        ],
+        bodySecondary
+      );
+      for (const s of [-1, 1]) {
+        strokePoly(
+          ctx,
+          [
+            [topX(2.74), topY(s * 0.10)],
+            [topX(1.3), topY(s * 0.18)],
+            [topX(0.45), topY(s * 0.48)],
+            [topX(-1.0), topY(s * 0.46)],
+            [topX(-1.85), topY(s * 0.20)],
+          ],
+          stripePrimary,
+          9
+        );
+      }
+      break;
+    }
+
+    case "racingbulls26": {
+      // Racing Bulls VCARB 03 (2026): crisp white body with sleek racing-blue nose tip, sidepod blade, airbox block
+      // and rear wing, plus a light-blue highlight blade and dark carbon floor
+      for (const isLeft of [true, false]) {
+        // Racing blue nose cone band
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [2.78, 0.10],
+            [2.15, 0.16],
+            [2.15, 0.38],
+            [2.78, 0.42],
+          ],
+          stripePrimary
+        );
+        // Racing blue sidepod speed blade
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [0.78, 0.44],
+            [-0.3, 0.60],
+            [-1.45, 0.68],
+            [-1.37, 0.56],
+            [-0.32, 0.50],
+            [0.70, 0.34],
+          ],
+          stripePrimary
+        );
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [0.72, 0.42],
+            [-0.32, 0.58],
+            [-1.42, 0.66],
+          ],
+          stripeSecondary,
+          4
+        );
+        // Dark carbon airbox & lower floor
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-0.72, 0.78],
+            [0.56, 0.78],
+            [0.56, 1.15],
+            [-0.72, 1.15],
+          ],
+          carbonFill
+        );
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.0, 0.0],
+            [-0.25, 0.0],
+            [-0.05, 0.15],
+            [-1.95, 0.13],
+          ],
+          carbonFill
+        );
+        // Rear wing endplate: blue lower band, light-blue slash
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.68, 0.36],
+            [-1.98, 0.36],
+            [-1.98, 0.60],
+            [-2.68, 0.60],
+          ],
+          stripePrimary
+        );
+        strokeSideLine(ctx, isLeft, [[-2.62, 0.62], [-2.02, 0.72]], stripeSecondary, 7);
+      }
+      // TOP view: blue nose spear, dark carbon rear wing top, blue engine cover spine
+      drawTopSymmetricPoly(
+        ctx,
+        [
+          [1.5, 0.13],
+          [2.78, 0.07],
+          [2.78, 0.19],
+          [1.5, 0.40],
+        ],
+        stripePrimary
+      );
+      ctx.fillStyle = carbonFill;
+      ctx.fillRect(topX(-2.68), 0, topW(0.7), TOP_H);
+      ctx.fillStyle = stripePrimary;
+      ctx.fillRect(topX(-1.95), topY(0.10), topW(1.2), topH(0.20));
+      for (const s of [-1, 1]) {
+        strokePoly(
+          ctx,
+          [
+            [topX(1.45), topY(s * 0.14)],
+            [topX(0.5), topY(s * 0.44)],
+            [topX(-1.0), topY(s * 0.42)],
+          ],
+          stripeSecondary,
+          6
+        );
+      }
+      break;
+    }
+
+    case "alpine26": {
+      // Alpine A526 (2026): vibrant metallic blue body with bright pink nose band, sidepod swoosh and halo, dark
+      // carbon lower flank and airbox
+      for (const isLeft of [true, false]) {
+        // Dark carbon lower sidepod sweep
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.75, 0.0],
+            [0.9, 0.0],
+            [0.5, 0.30],
+            [-0.5, 0.48],
+            [-1.5, 0.62],
+            [-2.75, 0.70],
+          ],
+          carbonFill
+        );
+        // Bright pink nose band
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [2.78, 0.12],
+            [2.05, 0.18],
+            [2.05, 0.36],
+            [2.78, 0.40],
+          ],
+          stripePrimary
+        );
+        // Pink sidepod swoosh
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [0.72, 0.42],
+            [-0.2, 0.56],
+            [-1.25, 0.62],
+            [-1.17, 0.52],
+            [-0.22, 0.46],
+            [0.64, 0.32],
+          ],
+          stripePrimary
+        );
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [2.45, 0.40],
+            [0.75, 0.56],
+            [-1.2, 0.66],
+          ],
+          stripeSecondary,
+          3
+        );
+        // Pink halo rim
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [0.66, 0.86],
+            [0.14, 0.92],
+            [-0.3, 0.86],
+          ],
+          stripePrimary,
+          8
+        );
+        // Rear wing endplate: blue with pink bar
+        strokeSideLine(ctx, isLeft, [[-2.64, 0.62], [-2.02, 0.72]], stripePrimary, 9);
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.68, 0.36],
+            [-1.98, 0.36],
+            [-1.98, 0.58],
+            [-2.68, 0.58],
+          ],
+          carbonFill
+        );
+      }
+      // TOP view: dark carbon rear, pink nose tip wedge and sidepod blade lines
+      ctx.fillStyle = carbonFill;
+      ctx.fillRect(0, 0, topX(-1.2), TOP_H);
+      drawTopSymmetricPoly(
+        ctx,
+        [
+          [1.7, 0.05],
+          [2.78, 0.08],
+          [2.78, 0.22],
+          [1.7, 0.36],
+        ],
+        stripePrimary
+      );
+      for (const s of [-1, 1]) {
+        strokePoly(
+          ctx,
+          [
+            [topX(0.9), topY(s * 0.34)],
+            [topX(0.2), topY(s * 0.56)],
+            [topX(-1.0), topY(s * 0.54)],
+          ],
+          stripePrimary,
+          9
+        );
+      }
+      break;
+    }
+
+    case "williams26": {
+      // Williams FW48 (2026): glossy royal blue body with white engine cover / airbox / nose band / wing endplates
+      // and a sky-blue sidepod accent blade
+      for (const isLeft of [true, false]) {
+        // White upper engine cover & airbox
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.75, 0.80],
+            [-1.9, 0.86],
+            [-0.9, 0.92],
+            [0.55, 0.80],
+            [0.55, 1.15],
+            [-2.75, 1.15],
+          ],
+          bodySecondary
+        );
+        // Sky-blue sidepod blade
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [0.62, 0.44],
+            [-0.3, 0.58],
+            [-1.4, 0.66],
+            [-1.32, 0.55],
+            [-0.32, 0.48],
+            [0.54, 0.34],
+          ],
+          stripePrimary
+        );
+        // White nose band
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [2.78, 0.10],
+            [2.25, 0.16],
+            [2.25, 0.36],
+            [2.78, 0.40],
+          ],
+          bodySecondary
+        );
+        // Dark carbon floor strip
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.0, 0.0],
+            [0.85, 0.0],
+            [0.78, 0.15],
+            [-1.95, 0.13],
+          ],
+          carbonFill
+        );
+        // Rear wing endplate: white upper with sky-blue slash
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.68, 0.36],
+            [-1.98, 0.36],
+            [-1.98, 0.96],
+            [-2.68, 0.96],
+          ],
+          bodySecondary
+        );
+        strokeSideLine(ctx, isLeft, [[-2.62, 0.44], [-2.04, 0.56]], stripePrimary, 9);
+      }
+      // TOP view: white engine-cover spine and nose wedge, sky-blue sidepod outline
+      ctx.fillStyle = bodySecondary;
+      ctx.fillRect(topX(-1.95), topY(0.25), topW(2.1), topH(0.50));
+      drawTopSymmetricPoly(
+        ctx,
+        [
+          [1.55, 0.05],
+          [2.78, 0.09],
+          [2.78, 0.21],
+          [1.55, 0.36],
+        ],
+        bodySecondary
+      );
+      ctx.fillStyle = stripePrimary;
+      ctx.fillRect(topX(-2.66), topY(0.14), topW(0.68), topH(0.28));
+      for (const s of [-1, 1]) {
+        strokePoly(
+          ctx,
+          [
+            [topX(0.95), topY(s * 0.34)],
+            [topX(0.2), topY(s * 0.57)],
+            [topX(-1.1), topY(s * 0.55)],
+          ],
+          stripePrimary,
+          8
+        );
+      }
+      break;
+    }
+
+    case "haas26": {
+      // Haas VF-26 (2026): predominantly white body with bold racing red nose band, sidepod blade and front wing,
+      // dark carbon flanks, floor and airbox
+      for (const isLeft of [true, false]) {
+        // Dark carbon lower flank sweep
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.75, 0.0],
+            [0.95, 0.0],
+            [0.45, 0.34],
+            [-0.45, 0.52],
+            [-1.4, 0.66],
+            [-2.75, 0.72],
+          ],
+          carbonFill
+        );
+        // Racing red sidepod blade
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [0.72, 0.40],
+            [-0.2, 0.56],
+            [-1.28, 0.64],
+            [-1.2, 0.53],
+            [-0.22, 0.46],
+            [0.64, 0.30],
+          ],
+          stripePrimary
+        );
+        // Red nose band
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [2.78, 0.06],
+            [2.3, 0.12],
+            [2.3, 0.36],
+            [2.78, 0.42],
+          ],
+          stripePrimary
+        );
+        // Dark carbon airbox & halo
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-0.78, 0.78],
+            [0.66, 0.78],
+            [0.66, 1.15],
+            [-0.78, 1.15],
+          ],
+          carbonFill
+        );
+        // Rear wing endplate: white upper with red slash
+        strokeSideLine(ctx, isLeft, [[-2.64, 0.60], [-2.02, 0.72]], stripePrimary, 9);
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.68, 0.36],
+            [-1.98, 0.36],
+            [-1.98, 0.58],
+            [-2.68, 0.58],
+          ],
+          carbonFill
+        );
+      }
+      // TOP view: dark carbon rear wedge & sidepod edges, red nose stripe and front-wing flash
+      ctx.fillStyle = carbonFill;
+      ctx.fillRect(0, 0, topX(-1.15), TOP_H);
+      drawTopSymmetricPoly(
+        ctx,
+        [
+          [-1.3, 0.24],
+          [0.3, 0.48],
+          [0.6, 0.95],
+          [-1.3, 0.95],
+        ],
+        carbonFill
+      );
+      ctx.fillStyle = stripePrimary;
+      ctx.fillRect(topX(1.35), topY(0.045), topW(1.42), topH(0.09));
+      drawTopSymmetricPoly(
+        ctx,
+        [
+          [1.9, 0.16],
+          [2.78, 0.16],
+          [2.78, 0.44],
+          [1.9, 0.36],
+        ],
+        stripePrimary
+      );
+      break;
+    }
+
+    case "audi26": {
+      // Audi R26 (2026): titanium metallic silver-grey body with bright racing red engine cover, tail and nose accents
+      // and a deep black floor, airbox and wings
+      for (const isLeft of [true, false]) {
+        // Deep black lower flank & floor
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.75, 0.0],
+            [1.2, 0.0],
+            [0.8, 0.26],
+            [-0.4, 0.42],
+            [-1.5, 0.56],
+            [-2.75, 0.62],
+          ],
+          bodySecondary
+        );
+        // Bright red engine cover & tail
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.75, 0.50],
+            [-1.85, 0.60],
+            [-0.7, 0.88],
+            [-0.1, 0.90],
+            [-0.1, 1.15],
+            [-2.75, 1.15],
+          ],
+          stripePrimary
+        );
+        // Red nose stripe with a white hairline
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [2.78, 0.30],
+            [1.4, 0.44],
+            [0.55, 0.58],
+          ],
+          stripePrimary,
+          10
+        );
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [2.76, 0.36],
+            [1.42, 0.49],
+            [0.6, 0.62],
+          ],
+          stripeSecondary,
+          3
+        );
+        // Black halo & rear wing endplate with red bar
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [0.66, 0.86],
+            [0.14, 0.92],
+            [-0.3, 0.86],
+          ],
+          bodySecondary,
+          8
+        );
+        strokeSideLine(ctx, isLeft, [[-2.64, 0.60], [-2.02, 0.72]], stripePrimary, 9);
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.68, 0.36],
+            [-1.98, 0.36],
+            [-1.98, 0.58],
+            [-2.68, 0.58],
+          ],
+          bodySecondary
+        );
+      }
+      // TOP view: red engine cover spine and nose stripe, black rear wing top and sidepod edges
+      ctx.fillStyle = stripePrimary;
+      ctx.fillRect(topX(-2.68), topY(0.30), topW(1.75), topH(0.60));
+      ctx.fillRect(topX(0.9), topY(0.05), topW(1.88), topH(0.10));
+      ctx.fillStyle = bodySecondary;
+      ctx.fillRect(topX(-2.68), 0, topW(0.68), TOP_H);
+      drawTopSymmetricPoly(
+        ctx,
+        [
+          [-1.3, 0.22],
+          [0.35, 0.46],
+          [0.65, 0.95],
+          [-1.3, 0.95],
+        ],
+        bodySecondary
+      );
+      break;
+    }
+
+    case "cadillac26": {
+      // Cadillac (2026 debut): asymmetrical half-and-half livery — the car's LEFT side glossy black, the RIGHT side
+      // crisp white — with a subtle geometric chevron stripe pattern and a chrome / silver halo & wing bars
+      for (const isLeft of [true, false]) {
+        if (!isLeft) {
+          // Right side: crisp white body
+          drawSidePoly(
+            ctx,
+            isLeft,
+            [
+              [-2.75, 0.0],
+              [2.78, 0.0],
+              [2.78, 1.15],
+              [-2.75, 1.15],
+            ],
+            bodySecondary
+          );
+        }
+        const chevInk = isLeft ? stripePrimary : bodyBase;
+        for (let k = 0; k < 8; k++) {
+          const z0 = 1.75 - k * 0.55;
+          drawSidePoly(
+            ctx,
+            isLeft,
+            [
+              [z0, 0.08],
+              [z0 - 0.11, 0.08],
+              [z0 - 0.30, 0.96],
+              [z0 - 0.41, 0.96],
+            ],
+            chevInk
+          );
+        }
+        // Chrome halo rim
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [0.66, 0.86],
+            [0.14, 0.92],
+            [-0.3, 0.86],
+          ],
+          stripePrimary,
+          9
+        );
+        // Rear wing endplate: the same half scheme with a chrome trailing bar
+        if (!isLeft) {
+          drawSidePoly(
+            ctx,
+            isLeft,
+            [
+              [-2.68, 0.36],
+              [-1.98, 0.36],
+              [-1.98, 0.96],
+              [-2.68, 0.96],
+            ],
+            bodySecondary
+          );
+        }
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [-2.62, 0.44],
+            [-2.62, 0.90],
+            [-2.04, 0.90],
+          ],
+          stripePrimary,
+          8
+        );
+      }
+      // TOP view: left half (x > 0) black, right half (x < 0) white, with chrome chevrons sweeping across the join
+      ctx.fillStyle = bodySecondary;
+      ctx.fillRect(0, topY(0), F1_ATLAS_SIZE, topH(0.95));
+      for (let k = 0; k < 8; k++) {
+        const z0 = 2.2 - k * 0.66;
+        fillPoly(
+          ctx,
+          [
+            [topX(z0), 0],
+            [topX(z0 - 0.3), 0],
+            [topX(z0 - 0.62), TOP_H],
+            [topX(z0 - 0.32), TOP_H],
+          ],
+          bodyBase
+        );
+      }
+      ctx.fillStyle = stripePrimary;
+      ctx.fillRect(topX(-2.68), topY(0.035), topW(5.4), topH(0.07));
+      break;
+    }
+
+    case "apxgp26": {
+      // APXGP (inspired by F1: The Movie): deep glossy carbon black with rich metallic gold sweeping stripes along the
+      // nose cone, sidepod flanks and engine-cover spine, gold halo rim and wing endplates, crisp white pin-line trim
+      for (const isLeft of [true, false]) {
+        // Metallic gold nose band sweeping back from the nose tip
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [2.78, 0.10],
+            [2.05, 0.18],
+            [1.45, 0.36],
+            [1.52, 0.44],
+            [2.1, 0.28],
+            [2.78, 0.24],
+          ],
+          stripePrimary
+        );
+        // Gold sweeping sidepod stripe
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [1.35, 0.40],
+            [0.5, 0.54],
+            [-0.45, 0.56],
+            [-1.75, 0.66],
+            [-1.7, 0.55],
+            [-0.47, 0.46],
+            [0.46, 0.44],
+            [1.27, 0.31],
+          ],
+          stripePrimary
+        );
+        // Second, deeper gold stripe under it
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [1.2, 0.34],
+            [0.45, 0.48],
+            [-0.48, 0.50],
+            [-1.68, 0.59],
+          ],
+          stripeSecondary,
+          5
+        );
+        // Gold upper engine-cover spine block
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.75, 0.92],
+            [-1.5, 0.94],
+            [-0.3, 0.92],
+            [-0.3, 1.15],
+            [-2.75, 1.15],
+          ],
+          stripePrimary
+        );
+        // Crisp white pin-line trim
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [2.45, 0.45],
+            [0.6, 0.58],
+            [-1.2, 0.68],
+          ],
+          stripeSecondary,
+          3
+        );
+        // Gold halo rim
+        strokeSideLine(
+          ctx,
+          isLeft,
+          [
+            [0.66, 0.86],
+            [0.14, 0.92],
+            [-0.3, 0.86],
+          ],
+          stripePrimary,
+          9
+        );
+        // Rear wing endplate: gold frame with black inner field
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.68, 0.36],
+            [-1.98, 0.36],
+            [-1.98, 0.96],
+            [-2.68, 0.96],
+          ],
+          stripePrimary
+        );
+        drawSidePoly(
+          ctx,
+          isLeft,
+          [
+            [-2.58, 0.46],
+            [-2.08, 0.46],
+            [-2.08, 0.86],
+            [-2.58, 0.86],
+          ],
+          bodyBase
+        );
+      }
+      // TOP view: gold engine-cover spine, nose twin gold stripes with white hairlines, gold front-wing flash
+      ctx.fillStyle = stripePrimary;
+      ctx.fillRect(topX(-2.68), topY(0.09), topW(2.6), topH(0.18));
+      drawTopSymmetricPoly(
+        ctx,
+        [
+          [1.9, 0.14],
+          [2.78, 0.14],
+          [2.78, 0.40],
+          [1.9, 0.32],
+        ],
+        stripePrimary
+      );
+      for (const s of [-1, 1]) {
+        strokePoly(
+          ctx,
+          [
+            [topX(2.74), topY(s * 0.07)],
+            [topX(1.3), topY(s * 0.14)],
+            [topX(0.4), topY(s * 0.42)],
+            [topX(-1.0), topY(s * 0.42)],
+            [topX(-1.9), topY(s * 0.18)],
+          ],
+          stripePrimary,
+          10
+        );
+        strokePoly(
+          ctx,
+          [
+            [topX(2.72), topY(s * 0.11)],
+            [topX(1.32), topY(s * 0.18)],
+          ],
+          stripeSecondary,
+          3
         );
       }
       break;
@@ -3450,6 +4358,11 @@ function paintBrandingAndNumbers(
       case "mclaren26":
       case "ferrari26":
       case "aston26":
+      case "mercedes26":
+      case "alpine26":
+      case "williams26":
+      case "cadillac26":
+      case "apxgp26":
       case "papaya26":
       case "silver26":
       case "cobalt26":
@@ -3469,6 +4382,9 @@ function paintBrandingAndNumbers(
       case "retro09_fluoro":
       case "retro99_hornet":
       case "bianco26":
+      case "racingbulls26":
+      case "haas26":
+      case "audi26":
       case "aurora":
       case "librecorsa":
         return "#11131a";
@@ -3493,21 +4409,24 @@ function paintBrandingAndNumbers(
 
   // ---- 1) SIDE PANELS (Left +X and Right -X): crisp unmirrored sidepod, shark fin, nose flank, halo & rear endplate ----
   for (const isLeft of [true, false]) {
+    // Cadillac's half-and-half livery: white ink on the black left side, black ink on the white right side
+    const panelInk = spec.pattern === "cadillac26" ? (isLeft ? "#f4f6f8" : "#121418") : sideInk;
+    const panelOutline = luma(panelInk) > 0.5 ? "rgba(8,10,14,0.85)" : "rgba(255,255,255,0.85)";
     // Huge bold Title Sponsor along the main sidepod flank (z = -0.35, y = 0.42)
-    drawWordmark(ctx, sp.title, sideX(-0.34, isLeft), sideY(0.41, isLeft), 330, 56, sideInk, {
+    drawWordmark(ctx, sp.title, sideX(-0.34, isLeft), sideY(0.41, isLeft), 330, 56, panelInk, {
       italic: !isSerif,
       serif: isSerif,
-      outline: sideOutline,
+      outline: panelOutline,
       outlineWidth: 7,
       accentBar: spec.stripePrimary,
       rotRad: isLeft ? 0.04 : -0.04,
     });
 
     // Secondary tech partner on front cockpit / nose flank (z = 1.48, y = 0.34)
-    drawWordmark(ctx, sp.nose, sideX(1.48, isLeft), sideY(0.35, isLeft), 168, 28, sideInk, {
+    drawWordmark(ctx, sp.nose, sideX(1.48, isLeft), sideY(0.35, isLeft), 168, 28, panelInk, {
       italic: !isSerif,
       serif: isSerif,
-      outline: sideOutline,
+      outline: panelOutline,
       outlineWidth: 4,
     });
 
@@ -3604,11 +4523,14 @@ function paintBrandingAndNumbers(
 
   // Sidepod top shoulder tech wordmarks (z = -0.18, x = +-0.54)
   for (const s of [-1, 1]) {
-    drawWordmark(ctx, sp.tech, topX(-0.18), topY(s * 0.54), 185, 28, sideInk, {
+    // Cadillac: the left (+x) half of the top deck is black (white ink), the right (-x) half white (black ink)
+    const topInk = spec.pattern === "cadillac26" ? (s > 0 ? "#f4f6f8" : "#121418") : sideInk;
+    const topOutline = luma(topInk) > 0.5 ? "rgba(8,10,14,0.85)" : "rgba(255,255,255,0.85)";
+    drawWordmark(ctx, sp.tech, topX(-0.18), topY(s * 0.54), 185, 28, topInk, {
       rotRad: s > 0 ? 0 : Math.PI,
       italic: !isSerif,
       serif: isSerif,
-      outline: sideOutline,
+      outline: topOutline,
       outlineWidth: 4,
     });
   }

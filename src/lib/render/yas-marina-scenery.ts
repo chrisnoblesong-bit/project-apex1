@@ -574,6 +574,13 @@ function buildMarinaBasin(track: BuiltTrackData, mats: Materials, pts: Float64Ar
     { r: Math.min(radius * 0.68, 32), angDeg: 196, len: 19, yawDeg: 10 },
     { r: Math.min(radius * 0.5, 24), angDeg: 252, len: 14, yawDeg: -55 },
     { r: Math.min(radius * 0.36, 16), angDeg: 310, len: 10, yawDeg: 95 },
+    // Expanded marina: six more yachts moored along the new floating piers (12 total)
+    { r: Math.min(radius * 0.78, 36), angDeg: 118, len: 18, yawDeg: 55 },
+    { r: Math.min(radius * 0.74, 34), angDeg: 168, len: 15, yawDeg: 120 },
+    { r: Math.min(radius * 0.7, 31), angDeg: 232, len: 20, yawDeg: -35 },
+    { r: Math.min(radius * 0.8, 37), angDeg: 285, len: 13, yawDeg: 15 },
+    { r: Math.min(radius * 0.66, 29), angDeg: 338, len: 17, yawDeg: 80 },
+    { r: Math.min(radius * 0.58, 26), angDeg: 52, len: 11, yawDeg: -70 },
   ];
   for (const d of yachtDefs) {
     const a = (d.angDeg * Math.PI) / 180;
@@ -619,6 +626,57 @@ function buildMarinaBasin(track: BuiltTrackData, mats: Materials, pts: Float64Ar
     mergeGroup(yacht, "Yacht_merged");
     group.add(yacht);
   }
+
+  // Expanded marina: floating piers / boardwalks with warm bollard lights
+  const piers = new THREE.Group();
+  piers.name = "YasMarina_Piers";
+  const pierAngles = [40, 160, 280];
+  for (const [pi, angDeg] of pierAngles.entries()) {
+    const a = (angDeg * Math.PI) / 180;
+    const ux = Math.cos(a);
+    const uz = Math.sin(a);
+    const tmpG = new THREE.Group();
+    tmpG.name = "Pier";
+    // Boardwalk from the promenade rim inward ~55 % of the basin radius
+    const len = radius * 0.55;
+    const rOuter = radius + 1.5;
+    const cx = YAS_BASIN.x + ux * (rOuter - len * 0.5);
+    const cz = YAS_BASIN.z + uz * (rOuter - len * 0.5);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.36, len), mats.promenade);
+    deck.position.y = 0.28;
+    tmpG.add(deck);
+    // Warm bollard lights down both sides of the pier
+    const bollardGeo = new THREE.BoxGeometry(0.22, 0.7, 0.22);
+    for (let k = 1; k <= 5; k++) {
+      const z = -len * 0.5 + (k / 5.5) * len;
+      for (const side of [-1, 1]) {
+        const b = new THREE.Mesh(bollardGeo, mats.warmGlow);
+        b.position.set(side * 1.12, 0.78, z);
+        tmpG.add(b);
+      }
+    }
+    // End platform
+    const endPad = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.34, 4.4), mats.promenade);
+    endPad.position.set(0, 0.27, -len * 0.5 + 0.4);
+    tmpG.add(endPad);
+    mergeGroup(tmpG, `Pier_${pi}_merged`);
+    tmpG.name = "Pier";
+    tmpG.position.set(cx, 0, cz);
+    tmpG.rotation.y = Math.atan2(ux, uz);
+    piers.add(tmpG);
+    // Promenade bollard lights around the basin rim
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.24), mats.warmGlow);
+    rim.position.set(YAS_BASIN.x + ux * (radius + 3.0), 0.6, YAS_BASIN.z + uz * (radius + 3.0));
+    piers.add(rim);
+  }
+  // Ring of warm rim bollards every ~30 degrees
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2 + 0.26;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.24), mats.warmGlow);
+    b.position.set(YAS_BASIN.x + Math.cos(a) * (radius + 3.0), 0.6, YAS_BASIN.z + Math.sin(a) * (radius + 3.0));
+    piers.add(b);
+  }
+  group.add(piers);
   return group;
 }
 
@@ -1049,6 +1107,264 @@ function buildSkyline(track: BuiltTrackData, mats: Materials, pts: Float64Array)
 }
 
 // ---------------------------------------------------------------------------------------------------------
+// 7. Ferrari World-inspired red tri-form canopy roof (far distance behind the North / West straights)
+// ---------------------------------------------------------------------------------------------------------
+
+/** Yas Marina's far landmark: a huge red tri-form canopy roof standing well away from the circuit (XZ, m) */
+export const YAS_FERRARI_WORLD = { x: -520, z: -560 } as const;
+
+function buildFerrariWorldCanopy(mats: Materials, pts: Float64Array): { group: THREE.Group; clearanceM: number } {
+  const group = new THREE.Group();
+  group.name = "YasMarina_FerrariWorldCanopy";
+  const red = new THREE.MeshStandardMaterial({ color: 0xc8102e, emissive: 0x3a0509, emissiveIntensity: 0.55, roughness: 0.38, metalness: 0.35 });
+  const redDark = new THREE.MeshStandardMaterial({ color: 0x8f0a1f, roughness: 0.5, metalness: 0.3 });
+  const ribWhite = new THREE.MeshStandardMaterial({ color: 0xf2f5f8, roughness: 0.4, metalness: 0.25 });
+  const g = new THREE.Group();
+  // Central dome hub
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(34, 24, 12), red);
+  hub.scale.set(1, 0.42, 1);
+  hub.position.y = 22;
+  g.add(hub);
+  const hubRing = new THREE.Mesh(new THREE.CylinderGeometry(35, 36, 3.2, 24), ribWhite);
+  hubRing.position.y = 15.2;
+  g.add(hubRing);
+  // Three radiating swooping roof petals (120 degrees apart)
+  const petalGeo = new THREE.ConeGeometry(1, 1, 4, 1);
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI * 2 + 0.35;
+    const dirX = Math.cos(a);
+    const dirZ = Math.sin(a);
+    const petal = new THREE.Mesh(petalGeo, k === 1 ? redDark : red);
+    petal.scale.set(52, 16, 78);
+    petal.position.set(dirX * 92, 24, dirZ * 92);
+    petal.rotation.y = -a + Math.PI / 4;
+    g.add(petal);
+    // White edge rib along the petal spine
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.6, 132), ribWhite);
+    rib.position.set(dirX * 74, 31.5, dirZ * 74);
+    rib.rotation.y = Math.PI / 2 - a;
+    rib.rotation.x = 0.05;
+    g.add(rib);
+  }
+  g.position.set(YAS_FERRARI_WORLD.x, 0, YAS_FERRARI_WORLD.z);
+  mergeGroup(g, "FerrariWorldCanopy_merged");
+  g.name = "FerrariWorldCanopy";
+  group.add(g);
+  // Footprint clearance: the canopy's overall radius (~170 m) from any barrier wall point
+  const clearanceM = minPointDistance(pts, YAS_FERRARI_WORLD.x, YAS_FERRARI_WORLD.z) - 170;
+  return { group, clearanceM };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// 8. Sun Tower: a glowing cylindrical beacon tower near the pit / hotel complex
+// ---------------------------------------------------------------------------------------------------------
+
+/** Yas Marina's Sun Tower landmark position (XZ, m) */
+export const YAS_SUN_TOWER = { x: 250, z: 380 } as const;
+
+function buildSunTower(mats: Materials, pts: Float64Array): { group: THREE.Group; clearanceM: number } {
+  const group = new THREE.Group();
+  group.name = "YasMarina_SunTower";
+  const g = new THREE.Group();
+  g.name = "SunTower";
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(6.4, 8.2, 52, 20), mats.steel);
+  shaft.position.y = 26;
+  g.add(shaft);
+  // Glowing beacon rings up the shaft
+  for (let k = 0; k < 5; k++) {
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(7.0, 7.0, 1.6, 20), k % 2 === 0 ? mats.cyanGlow : mats.warmGlow);
+    ring.position.y = 12 + k * 9;
+    g.add(ring);
+  }
+  // Flared crown lantern and beacon
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(10.5, 6.8, 6.5, 20), mats.whiteGlow);
+  crown.position.y = 54.5;
+  g.add(crown);
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(4.2, 16, 12), mats.whiteGlow);
+  beacon.position.y = 61.5;
+  g.add(beacon);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(13, 14.5, 4.2, 20), mats.darkSteel);
+  base.position.y = 2.1;
+  g.add(base);
+  g.position.set(YAS_SUN_TOWER.x, 0, YAS_SUN_TOWER.z);
+  mergeGroup(g, "SunTower_merged");
+  g.name = "SunTower";
+  group.add(g);
+  const clearanceM = minPointDistance(pts, YAS_SUN_TOWER.x, YAS_SUN_TOWER.z) - 14.5;
+  return { group, clearanceM };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// 9. Overhead gantries / DRS lighting arches (>= 14 m clear over the track)
+// ---------------------------------------------------------------------------------------------------------
+
+export const YAS_GANTRY_MIN_CLEARANCE_M = 14;
+const YAS_GANTRY_STATIONS: readonly number[] = [210, 1790, 2980, 4020];
+
+function buildGantries(track: BuiltTrackData, mats: Materials, pts: Float64Array): { group: THREE.Group; minHeightOverTrack: number } {
+  const group = new THREE.Group();
+  group.name = "YasMarina_Gantries";
+  let minHeightOverTrack = Infinity;
+  for (const st of YAS_GANTRY_STATIONS) {
+    const f = frameOf(track.getSampleAtDistance(st));
+    const spanL = f.wl + 4.4;
+    const spanR = f.wr + 4.4;
+    const g = new THREE.Group();
+    g.name = `YasMarinaGantry_${st}`;
+    const leftAxis = new THREE.Vector3(-f.rx, 0, -f.rz);
+    const zAxis = new THREE.Vector3(f.tx, 0, f.tz);
+    g.position.set(f.x, f.y, f.z);
+    g.setRotationFromMatrix(new THREE.Matrix4().makeBasis(leftAxis, UP, zAxis));
+    const width = spanL + spanR + 3.2;
+    const midX = (spanL - spanR) * 0.5;
+    const deckY = 15.4; // deck 1.6 m thick: lowest point 14.6 m over the road
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(width, 1.6, 2.6), mats.darkSteel);
+    deck.position.set(midX, deckY, 0);
+    deck.name = "YasMarinaGantry_deck";
+    g.add(deck);
+    // DRS lighting bar: cyan / magenta light strips across the gantry
+    for (let k = 0; k < 4; k++) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(width * 0.86, 0.34, 0.2), k % 2 === 0 ? mats.cyanGlow : mats.magentaGlow);
+      strip.position.set(midX, deckY - 0.5, 1.32);
+      strip.name = "YasMarinaGantry_bar";
+      g.add(strip);
+      break;
+    }
+    const legH = deckY + 1.2;
+    for (const lx of [spanL + 1.2, -(spanR + 1.2)] as const) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(1.6, legH, 2.4), mats.concrete);
+      leg.position.set(lx, legH * 0.5, 0);
+      leg.name = "YasMarinaGantry_leg";
+      g.add(leg);
+    }
+    group.add(g);
+    minHeightOverTrack = Math.min(minHeightOverTrack, deckY - 0.8);
+    const legClear = Math.min(
+      footprintClearance(pts, f.x - f.rx * (spanL + 1.2), f.z - f.rz * (spanL + 1.2), f.rx, f.rz, 0.8, 1.2),
+      footprintClearance(pts, f.x + f.rx * (spanR + 1.2), f.z + f.rz * (spanR + 1.2), f.rx, f.rz, 0.8, 1.2)
+    );
+    if (legClear < 1.0) console.warn("[yas-marina] gantry leg close to barriers at s=", st, legClear.toFixed(2));
+  }
+  return { group, minHeightOverTrack };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// 10. Catch-fence poles & luminous barrier accent strips along the key straights
+// ---------------------------------------------------------------------------------------------------------
+
+function buildCatchFence(track: BuiltTrackData, mats: Materials, pts: Float64Array): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "YasMarina_CatchFence";
+  const L = track.totalLengthM;
+  const ranges: [number, number][] = [
+    [30, 320],
+    [1770, 2620],
+    [4420, 4930],
+  ];
+  const poles: { x: number; z: number }[] = [];
+  for (const [a, b] of ranges) {
+    for (let s = a; s <= b; s += 24) {
+      for (const side of [-1, 1] as const) {
+        const pose = sideFrame(track, s, side, 1.65);
+        if (footprintClearance(pts, pose.x, pose.z, pose.ax, pose.az, 0.1, 0.1) < 1.15) continue;
+        poles.push({ x: pose.x, z: pose.z });
+      }
+    }
+  }
+  if (poles.length) {
+    const poleGeo = new THREE.BoxGeometry(0.12, 5.2, 0.12);
+    const caps = new THREE.InstancedMesh(poleGeo, mats.lampPole, poles.length);
+    const dummy = new THREE.Object3D();
+    poles.forEach((p, i) => {
+      dummy.position.set(p.x, 2.6, p.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      caps.setMatrixAt(i, dummy.matrix);
+    });
+    caps.instanceMatrix.needsUpdate = true;
+    caps.computeBoundingSphere();
+    caps.name = "CatchFencePoles";
+    group.add(caps);
+  }
+  // Luminous LED accent strips low behind the barriers (instanced boxes following the straight)
+  const strips: { x: number; z: number; yaw: number }[] = [];
+  for (const [a, b] of ranges) {
+    for (let s = a; s + 9 <= b; s += 10) {
+      for (const side of [-1, 1] as const) {
+        const pose = sideFrame(track, s + 4.3, side, 2.6);
+        if (footprintClearance(pts, pose.x, pose.z, pose.ax, pose.az, 0.06, 4.25) < 1.85) continue;
+        strips.push({ x: pose.x, z: pose.z, yaw: Math.atan2(pose.tx, pose.tz) });
+      }
+    }
+  }
+  if (strips.length) {
+    const stripGeo = new THREE.BoxGeometry(0.1, 0.16, 8.4);
+    const inst = new THREE.InstancedMesh(stripGeo, mats.cyanGlow, strips.length);
+    const dummy = new THREE.Object3D();
+    strips.forEach((p, i) => {
+      dummy.position.set(p.x, 1.24, p.z);
+      dummy.rotation.set(0, p.yaw, 0);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    inst.name = "LuminousBarrierStrips";
+    group.add(inst);
+  }
+  return group;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// 11. Richer hospitality villas & paddock pavilions
+// ---------------------------------------------------------------------------------------------------------
+
+function buildHospitality(track: BuiltTrackData, mats: Materials, pts: Float64Array): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "YasMarina_Hospitality";
+  const roofGlow = new THREE.MeshStandardMaterial({ color: 0x2a3748, emissive: 0x1b5c8a, emissiveIntensity: 0.8, roughness: 0.45, metalness: 0.3 });
+  const villaWall = new THREE.MeshStandardMaterial({ color: 0xe6e2d8, roughness: 0.8, metalness: 0.05 });
+  const addVilla = (name: string, s: number, side: -1 | 1, clearance: number) => {
+    const pose = sideFrame(track, s, side, clearance);
+    const halfAcross = 7;
+    const halfAlong = 11;
+    const cx = pose.x + pose.ax * halfAcross;
+    const cz = pose.z + pose.az * halfAcross;
+    if (footprintClearance(pts, cx, cz, pose.ax, pose.az, halfAcross, halfAlong) < YAS_SAFETY_CLEARANCE_M) return;
+    const g = new THREE.Group();
+    g.name = name;
+    setFrame(g, pose.x, 0, pose.z, pose.ax, pose.az);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(14, 4.4, 22), villaWall);
+    body.position.set(7, 2.2, 0);
+    g.add(body);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.5, 24.4), roofGlow);
+    roof.position.set(7, 4.9, 0);
+    g.add(roof);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.6, 18), mats.warmGlow);
+    win.position.set(0.1, 2.5, 0);
+    g.add(win);
+    const terrace = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.3, 22), mats.promenade);
+    terrace.position.set(-1.8, 0.6, 0);
+    g.add(terrace);
+    mergeGroup(g, `${name}_merged`);
+    g.name = name;
+    group.add(g);
+  };
+  // Paddock pavilions behind the pit building and main grandstand along the start/finish straight
+  let idx = 0;
+  for (let s = 70; s <= 330; s += 86) {
+    addVilla(`YasMarina_Villa_${idx++}`, s, 1, 33);
+    addVilla(`YasMarina_Villa_${idx++}`, s, -1, 35);
+  }
+  // Hospitality villas around the North hairpin and the hotel section
+  for (const s of [1410, 1500, 4470, 4700, 4900]) {
+    addVilla(`YasMarina_Villa_${idx++}`, s, 1, 30);
+  }
+  return group;
+}
+
+// ---------------------------------------------------------------------------------------------------------
 // Entry point
 // ---------------------------------------------------------------------------------------------------------
 
@@ -1059,6 +1375,11 @@ export interface YasMarinaSceneryInfo {
   /** Barrier clearance of the arch legs (m) and the arch crown height over the road (m) */
   archLegClearanceM: number;
   archCrownHeightM: number;
+  /** Lowest DRS gantry deck point over the racing surface (m) */
+  gantryMinClearanceM: number;
+  /** Clearance of the Ferrari World canopy and Sun Tower footprints from the barrier corridor (m) */
+  ferrariWorldClearanceM: number;
+  sunTowerClearanceM: number;
 }
 
 /**
@@ -1121,10 +1442,27 @@ export function buildYasMarinaSceneryDetailed(track: BuiltTrackData): YasMarinaS
   root.add(buildPalms(track, mats, pts));
   root.add(buildSkyline(track, mats, pts));
 
+  // Expanded landmark & trackside set: Ferrari World-inspired red tri-form canopy, Sun Tower beacon, overhead DRS gantries,
+  // catch fences with luminous barrier strips and richer hospitality villas.
+  const ferrari = buildFerrariWorldCanopy(mats, pts);
+  root.add(ferrari.group);
+  clearances["Ferrari World canopy footprint"] = ferrari.clearanceM;
+  const sun = buildSunTower(mats, pts);
+  root.add(sun.group);
+  clearances["Sun Tower footprint"] = sun.clearanceM;
+  const gantries = buildGantries(track, mats, pts);
+  root.add(gantries.group);
+  clearances["overhead gantries over the track"] = gantries.minHeightOverTrack;
+  root.add(buildCatchFence(track, mats, pts));
+  root.add(buildHospitality(track, mats, pts));
+
   return {
     group: root,
     clearances,
     archLegClearanceM,
     archCrownHeightM: arch.topY,
+    gantryMinClearanceM: gantries.minHeightOverTrack,
+    ferrariWorldClearanceM: ferrari.clearanceM,
+    sunTowerClearanceM: sun.clearanceM,
   };
 }
