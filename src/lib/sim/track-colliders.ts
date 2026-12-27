@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getActiveSurfaceTable, getActiveTrackData, getActiveTrackMetadata } from '@/lib/track-data';
+import { getActiveSurfaceTable, getActiveTrackData, getActiveTrackMetadata, type BuiltTrackData } from '@/lib/track-data';
 import {
   createGroundHit,
   PIT_MARGIN_SOURCE,
@@ -12,8 +12,25 @@ import {
   WALL_SEGMENT_STRIDE,
   type TrackColliderBuffers,
   type TrackWallBuffers,
+  wallQueryFromTrackLines,
 } from './f12026-car/TrackColliderQuery';
 import { applyDrawnSurfaceRules } from './drawn-surfaces';
+
+/**
+ * The circuit's own barrier lines (`wallLeftM` / `wallRightM`) as a `TrackWallQuery`: the barriers of a circuit drawn
+ * with the procedural stand-in (no GLB, so no `Track_Collider_Wall_*` nodes, e.g. Yas Marina), or the fallback for a
+ * GLB whose barrier colliders are absent. Built once per circuit and shared by every car on it. Null when the
+ * circuit's samples carry no barrier lines.
+ */
+const wallLineCache = new WeakMap<object, TrackWallQuery | null>();
+export function trackWallLines(track: BuiltTrackData): TrackWallQuery | null {
+  let walls = wallLineCache.get(track);
+  if (walls === undefined) {
+    walls = wallQueryFromTrackLines(track.samples);
+    wallLineCache.set(track, walls);
+  }
+  return walls;
+}
 
 export interface TrackColliders {
   /** Null when the GLB has no `Track_Collider_Road`: the cars stay on the track samples' ground */
