@@ -2242,6 +2242,108 @@ export class TrackWallQuery implements WallQuery {
   }
 }
 
+/**
+ * Barrier walls from a circuit's per-sample barrier lines (`wallLeftM` / `wallRightM`, the distance from the centreline
+either side, as `TrackSamplePoint` carries them): a continuous barrier either side of the lap, as the same
+ * `TrackWallQuery` segments a circuit GLB's `Track_Collider_Wall_*` nodes make. Every sample's line becomes the segment
+ * to the next sample's, a vertical band from the road (`heightM` tall): a circuit drawn with the procedural stand-in
+ * (no track GLB, e.g. Yas Marina) then has real barriers the car's outline rebounds from, like a modelled circuit.
+ * The lateral point uses the sample's binormal (`position + binormal * offset`), the same lateral coordinate
+ * `projectWorldToTrack` measures. Returns null when the samples carry no barrier lines.
+ */
+export interface WallLineSample {
+  readonly position: { readonly x: number; readonly y: number; readonly z: number };
+  readonly binormal: { readonly x: number; readonly y: number; readonly z: number };
+  readonly wallLeftM?: number;
+  readonly wallRightM?: number;
+  /** The sample's lateral road-height profile (`TrackSamplePoint.yProf`): a barrier on a banked surface stands on it */
+  readonly yProf?: readonly number[];
+  /** The sample's banking (rad), for a sample without `yProf` */
+  readonly bankingRad?: number;
+}
+
+/** The lateral offsets of `yProf` (`LAT_PROFILE_OFFSETS` in track-data.ts) */
+const WALL_LINE_PROFILE_LATS = [-12, -8, -5, -2.5, 0, 2.5, 5, 8, 12] as const;
+
+/** Road surface height at a signed lateral offset (m, + right), from the sample's lateral profile (linear, extended past
+ * the outermost columns: the same surface `evaluateSampleLateralHeightM` gives on a banked corner) */
+function wallLineSurfaceYM(sample: WallLineSample, lateralM: number): number {
+  const yp = sample.yProf;
+  const lat = WALL_LINE_PROFILE_LATS;
+  const n = lat.length;
+  if (yp && yp.length === n) {
+    if (lateralM <= lat[0]) return yp[0] + ((yp[1] - yp[0]) / (lat[1] - lat[0])) * (lateralM - lat[0]);
+    if (lateralM >= lat[n - 1]) return yp[n - 1] + ((yp[n - 1] - yp[n - 2]) / (lat[n - 1] - lat[n - 2])) * (lateralM - lat[n - 1]);
+    for (let k = 0; k < n - 1; k++) {
+      if (lateralM <= lat[k + 1]) {
+        const t = (lateralM - lat[k]) / (lat[k + 1] - lat[k]);
+        return yp[k] + (yp[k + 1] - yp[k]) * t;
+      }
+    }
+  }
+  return sample.position.y - Math.sin(sample.bankingRad ?? 0) * lateralM;
+}
+
+export function wallQueryFromTrackLines(
+  samples: readonly WallLineSample[],
+  heightM = 2.0
+): TrackWallQuery | null {
+  const n = samples.length;
+  if (n < 2) return null;
+  const segs: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const s0 = samples[i];
+    const s1 = samples[(i + 1) % n];
+    for (const side of [-1, 1] as const) {
+      const d0 = side < 0 ? s0.wallLeftM : s0.wallRightM;
+      const d1 = side < 0 ? s1.wallLeftM : s1.wallRightM;
+      if (!(typeof d0 === "number" && Number.isFinite(d0) && d0 > 0) || !(typeof d1 === "number" && Number.isFinite(d1) && d1 > 0)) continue;
+      const ax = s0.position.x + side * s0.binormal.x * d0;
+      const az = s0.position.z + side * s0.binormal.z * d0;
+      const bx = s1.position.x + side * s1.binormal.x * d1;
+      const bz = s1.position.z + side * s1.binormal.z * d1;
+      if (Math.hypot(bx - ax, bz - az) < 0.05) continue;
+      // The barrier stands on the ground at its own lateral offset (a banked corner raises or lowers it)
+      const base0 = wallLineSurfaceYM(s0, side * d0);
+      const base1 = wallLineSurfaceYM(s1, side * d1);
+      const yMin = Math.min(base0, base1) - 0.25;
+      const yMax = Math.max(base0, base1) + heightM;
+      segs.push(ax, az, bx, bz, yMin, yMax);
+    }
+  }
+  if (!segs.length) return null;
+  const segments = Float32Array.from(segs);
+  const segmentCount = segs.length / WALL_SEGMENT_STRIDE;
+  let minX = Infinity;
+  let minZ = Infinity;
+  let maxX = -Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < segmentCount; i++) {
+    const o = i * WALL_SEGMENT_STRIDE;
+    minX = Math.min(minX, segs[o], segs[o + 2]);
+    maxX = Math.max(maxX, segs[o], segs[o + 2]);
+    minZ = Math.min(minZ, segs[o + 1], segs[o + 3]);
+    maxZ = Math.max(maxZ, segs[o + 1], segs[o + 3]);
+  }
+  const grid = buildCsrGrid(minX, minZ, maxX, maxZ, segmentCount, (i, box) => {
+    const o = i * WALL_SEGMENT_STRIDE;
+    box[0] = Math.min(segs[o], segs[o + 2]);
+    box[1] = Math.min(segs[o + 1], segs[o + 3]);
+    box[2] = Math.max(segs[o], segs[o + 2]);
+    box[3] = Math.max(segs[o + 1], segs[o + 3]);
+    return true;
+  });
+  return new TrackWallQuery({
+    segments,
+    minX,
+    minZ,
+    nx: grid.nx,
+    nz: grid.nz,
+    cellStart: grid.cellStart,
+    cellSegs: grid.items,
+  });
+}
+
 /** A barrier contact: depth past the wall face (m) and the unit XZ normal back out of it */
 export interface WallHit {
   depth: number;

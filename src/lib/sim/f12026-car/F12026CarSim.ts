@@ -112,7 +112,7 @@ import {
   type TcDynamicPeakOut,
 } from './brake-hydraulics';
 import { createGroundHit, type GroundHit, type GroundQuery, PIT_MARGIN_SOURCE, type TrackSurfaceKind, type WallQuery } from './TrackColliderQuery';
-import { trackColliders } from '../track-colliders';
+import { trackColliders, trackWallLines } from '../track-colliders';
 import { AI_LITE_LEVERS, defaultColdPressurePsi, MIN_ROLLING_RADIUS_M, type VehicleEvent, type VehicleInputs, VehiclePhysics } from './VehiclePhysics';
 import type { ContactBox } from '../contact-box';
 import { contactBoxOfBody } from './body-outline';
@@ -2332,6 +2332,9 @@ export class F12026CarSim implements SimulatorCar {
     // On the colliders without the re-seat `attachTrackRoot` gives a car at rest: the grid placement below seats it,
     // and a settle where it stands now would be thrown away
     if (root) this.attachColliders(root);
+    // Barrier lines from the track data (`wallLeftM` / `wallRightM`) until a circuit GLB's own walls attach, and for
+    // good on a circuit drawn with the procedural stand-in (no GLB): every car then collides with the barriers
+    if (!this.walls) this.attachWallLines();
     this.resetToStartGrid(false);
   }
 
@@ -2439,11 +2442,28 @@ export class F12026CarSim implements SimulatorCar {
     const { ground, walls } = trackColliders(root);
     if (!ground) return false;
     this.vehicle.setGround(ground);
-    this.vehicle.setWalls(walls);
     this.onColliders = true;
     this.collider = ground;
-    this.walls = walls.segments.length > 0 ? walls : null;
+    if (walls.segments.length > 0) {
+      this.vehicle.setWalls(walls);
+      this.walls = walls;
+    } else {
+      // A GLB without barrier colliders: fall back to the track data's own barrier lines
+      this.attachWallLines();
+    }
     return true;
+  }
+
+  /**
+   * Barrier walls from the track data's per-sample barrier lines (`wallLeftM` / `wallRightM`): the barriers of a
+   * circuit drawn with the procedural stand-in (no GLB, e.g. Yas Marina), as the same `TrackWallQuery` a GLB's
+   * `Track_Collider_Wall_*` nodes make. Before a GLB attaches, and permanently when there is none, the barriers are
+   * real walls the body's outline rebounds from (impact speed, wall friction, yaw).
+   */
+  private attachWallLines(): void {
+    const lines = trackWallLines(this.track);
+    this.vehicle.setWalls(lines ?? undefined);
+    this.walls = lines;
   }
 
   public get onTrackColliders(): boolean {
