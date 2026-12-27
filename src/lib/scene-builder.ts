@@ -39,6 +39,8 @@ import { venueModelFiles, type VenueModelFiles, type VenuePair } from "@/lib/ven
 import { mobileClassGpu } from "@/lib/vr/headset";
 import { isXboxBrowser } from "@/lib/browser-support";
 import { buildYasMarinaScenery } from "@/lib/render/yas-marina-scenery";
+import { buildMonzaScenery } from "@/lib/render/monza-scenery";
+import { buildSpaScenery } from "@/lib/render/spa-scenery";
 
 /** Nodes of fences, nets and wire whose materials have generic names (a model's "Track_Fences_Safety_Mesh") */
 const THIN_NODE = /fence|wire|chain|cage|catch|(^|[^a-z])net([^a-z]|$)/i;
@@ -952,7 +954,10 @@ function createProceduralBoardTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function createProceduralGroundTexture(desert = false): THREE.CanvasTexture {
+type ProceduralGroundTheme = "turf" | "desert" | "park" | "ardennes";
+
+function createProceduralGroundTexture(theme: ProceduralGroundTheme = "turf"): THREE.CanvasTexture {
+  const desert = theme === "desert";
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = 1024;
@@ -988,6 +993,25 @@ function createProceduralGroundTexture(desert = false): THREE.CanvasTexture {
       ctx.fillStyle = `rgb(${166 + d},${128 + d},${84 + d})`;
       ctx.fillRect(x, y, 2, 2);
     }
+  } else if (ctx && (theme === "park" || theme === "ardennes")) {
+    // Monza's Parco di Monza / Spa's Ardennes: lush deep-green grass with fine turf grain (no lawn stencil)
+    ctx.fillStyle = theme === "park" ? "#3f6f34" : "#2f5c33";
+    ctx.fillRect(0, 0, 1024, 1024);
+    // Soft mowing / meadow bands
+    for (let y = 0; y < 1024; y += 4) {
+      const w = Math.sin((y / 1024) * Math.PI * 5) * 0.5 + 0.5;
+      ctx.fillStyle = theme === "park"
+        ? `rgba(${52 + Math.round(w * 26)},${104 + Math.round(w * 30)},${46 + Math.round(w * 18)},0.22)`
+        : `rgba(${38 + Math.round(w * 22)},${86 + Math.round(w * 26)},${46 + Math.round(w * 20)},0.24)`;
+      ctx.fillRect(0, y, 1024, 4);
+    }
+    for (let i = 0; i < 22000; i++) {
+      const x = (i * 7919) % 1024;
+      const y = (i * 104729) % 1024;
+      const d = (i * 17) % 20;
+      ctx.fillStyle = theme === "park" ? `rgb(${56 + d},${106 + d},${50 + d})` : `rgb(${40 + d},${86 + d},${50 + d})`;
+      ctx.fillRect(x, y, 2, 2);
+    }
   } else if (ctx) {
     ctx.fillStyle = "#3a5232";
     ctx.fillRect(0, 0, 1024, 1024);
@@ -1014,7 +1038,7 @@ function createProceduralGroundTexture(desert = false): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(desert ? 28 : 14, desert ? 28 : 14);
+  tex.repeat.set(theme === "desert" ? 28 : theme === "turf" ? 14 : 22, theme === "desert" ? 28 : theme === "turf" ? 14 : 22);
   tex.anisotropy = 8;
   return tex;
 }
@@ -1290,10 +1314,17 @@ export function buildCircuitScene(
 
       const hasKerb = side === -1 ? s0.kerbLeft : s0.kerbRight;
       if (hasKerb) {
+        const kerbThird = proceduralOnly ? track.kerbThirdColor : undefined;
         const kCol = proceduralOnly
-          ? Math.floor(i / 2) % 2 === 0
-            ? new THREE.Color(0xdc2626)
-            : new THREE.Color(0xf8fafc)
+          ? kerbThird && /^#[0-9a-fA-F]{6}$/.test(kerbThird)
+            ? Math.floor(i / 2) % 3 === 0
+              ? new THREE.Color(0xdc2626)
+              : Math.floor(i / 2) % 3 === 1
+                ? new THREE.Color(0xf8fafc)
+                : new THREE.Color(kerbThird)
+            : Math.floor(i / 2) % 2 === 0
+              ? new THREE.Color(0xdc2626)
+              : new THREE.Color(0xf8fafc)
           : i % 3 === 0
             ? new THREE.Color(0x00a3e0)
             : i % 3 === 1
@@ -1415,8 +1446,11 @@ export function buildCircuitScene(
     const groundMesh = new THREE.Mesh(
       groundGeom,
       new THREE.MeshStandardMaterial({
-        // Yas Marina: warm desert sand around the circuit; other stand-ins keep the proving-ground turf
-        map: createProceduralGroundTexture(track.id === "yas_marina"),
+        // Each code-built circuit its own ground: Yas Marina's desert sand, Monza's park grass, Spa's Ardennes meadow;
+        // other stand-ins keep the proving-ground turf
+        map: createProceduralGroundTexture(
+          track.id === "yas_marina" ? "desert" : track.id === "monza" ? "park" : track.id === "spa" ? "ardennes" : "turf"
+        ),
         roughness: 0.95,
         metalness: 0,
       })
@@ -1577,6 +1611,14 @@ export function buildCircuitScene(
     // grandstands and pit building, date palms and a distant lit skyline (all placed outside the barrier corridor)
     if (track.id === "yas_marina") {
       fallbackGroup.add(buildYasMarinaScenery(track));
+    } else if (track.id === "monza") {
+      // Autodromo Nazionale Monza: Parco di Monza forest, historic banked oval remnants, grandstands with Italian
+      // tricolore fascias, pit building, overhead bridges (>= 14 m clear) and distance markers
+      fallbackGroup.add(buildMonzaScenery(track));
+    } else if (track.id === "spa") {
+      // Circuit de Spa-Francorchamps: elevation-following Ardennes terrain, pine forest, rolling hills, grandstands
+      // (Gold 1, La Source, Eau Rouge / Raidillon), pit building, overhead footbridges (>= 14 m) and catch fences
+      fallbackGroup.add(buildSpaScenery(track));
     }
   }
 
