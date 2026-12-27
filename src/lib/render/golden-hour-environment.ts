@@ -96,6 +96,20 @@ const SUN_DISTANCE_M = 220;
 
 /** Per cascade: the two cascades share one 2 x 1 atlas (4096 x 2048) */
 const SHADOW_MAP_SIZE = 2048;
+/** Per cascade with the Cinematic look (plan.cinematic): 1.5x the texels a side, so the sun's soft shadows are sharper */
+const CINEMATIC_SHADOW_MAP_SIZE = 3072;
+/** The RCAS sharpening floor of the Cinematic look (0.4 is the floor of the Sharpen switch) */
+const CINEMATIC_SHARPEN = 0.5;
+/**
+ * The Cinematic look's grade (GT7-inspired), the same numbers as the WebGPU chain's Ultra tone separation
+ * (webgpu/post.ts ULTRA_TONE) so High + Cinematic and Ultra share one look: a display-space S-curve about `pivot`
+ * that holds black and white, a vibrance that lifts muted colours more than vivid ones, eased off at night
+ */
+const CINEMATIC_TONE = { curve: 0.3, vibrance: 0.22, pivot: 0.4, nightShare: 0.65 } as const;
+/** The Cinematic look's bloom: a touch stronger and wider than High's, so highlights glow softly without washing out */
+const CINEMATIC_BLOOM = { intensity: 0.46, radius: 0.78 } as const;
+const BLOOM_INTENSITY = 0.4;
+const BLOOM_RADIUS = 0.7;
 /**
  * How far from the camera the sun's two shadow cascades reach. They split the range between the camera's
  * near plane and this distance (half uniform, half logarithmic), so 250 m puts the split near 65 m: the near
@@ -232,6 +246,8 @@ export interface GoldenHourEnvironment {
   probeSky: { material: { uniforms: Record<string, { value: unknown }> } };
   /** Graphics preset: the physical sky on Medium and High, the classic sky on Low */
   setQuality(quality: "low" | "medium" | "high", aerialAllowed?: boolean): void;
+  /** The Cinematic look (the plan's `cinematic`): the physical sky's volumetric clouds at the library's high preset */
+  setCinematicLook(on: boolean): void;
   /**
    * With `deferPhysicalSky`: the physical sky may be built from now on (on Medium and High), once the loading's own GPU
    * work is done. Its atmosphere precompute then never runs alongside the circuit's uploads and warm-up frame.
@@ -362,6 +378,11 @@ export interface PostFx {
   /** Graphics preset: MSAA samples and bloom on / off (`bloom` decouples touch High bloom from disabled touch MSAA) */
   setQuality(quality: "low" | "medium" | "high", msaa?: boolean, bloom?: boolean): void;
   /**
+   * The Cinematic look (plan.cinematic) in the post chain: the display grade's S-curve + vibrance (CINEMATIC_TONE)
+   * and a slightly fuller bloom. WebGL only: absent on the WebGPU chain, whose Ultra look has its own
+   */
+  setCinematic?(on: boolean): void;
+  /**
    * Screen-space ambient occlusion (lighting-look.ts AO): on or off, with High's sample count or Medium's. Absent on a
    * chain with no post-processing
    */
@@ -489,7 +510,9 @@ export function applyGraphicsQuality(renderer: THREE.WebGLRenderer, postFx: Post
   // Toggling the light's shadow recompiles the lit materials on their own (shadow count is part of the program key)
   env.sunLight.castShadow = quality !== "low" && plan.shadows !== "off";
   // Half the texels per side and half the cascade reach: three resizes/refits the shadow maps in place, with no shader change
-  const shadowSize = plan.shadows === "half" ? SHADOW_MAP_SIZE / 2 : SHADOW_MAP_SIZE;
+  // (the Cinematic look's shadow maps are 1.5x per side: 3072 rather than 2048)
+  const fullShadowSize = plan.cinematic ? CINEMATIC_SHADOW_MAP_SIZE : SHADOW_MAP_SIZE;
+  const shadowSize = plan.shadows === "half" ? fullShadowSize / 2 : fullShadowSize;
   env.sunLight.shadow.mapSize.set(shadowSize, shadowSize);
   env.setShadowReach(plan.shadows === "half" ? SHADOW_HALF_DISTANCE_M : SHADOW_DISTANCE_M);
   // High's distance-softened edge (soft-sun-shadow.ts): the radius carries the mode, no shader change
@@ -538,10 +561,21 @@ export function applyGraphicsQuality(renderer: THREE.WebGLRenderer, postFx: Post
     autoSharp = THREE.MathUtils.clamp(Math.max(taa.floor, autoSharp + taa.extra), 0, TAA_SHARPEN.max);
   }
   // Sharpen off (the desktop default) drops the extra sharpening, not the amount the temporal resolve needs to undo
-  // its own softening: at 0 Ultra's image was softer than High's MSAA frame
-  const sharpness = plan.sharpen === true ? Math.max(0.4, autoSharp) : plan.sharpen === false ? (temporal ? autoSharp : 0) : autoSharp;
+  // its own softening: at 0 Ultra's image was softer than High's MSAA frame. The Cinematic look keeps a crisp floor
+  // (CINEMATIC_SHARPEN) whatever the Sharpen switch says
+  const sharpness = plan.cinematic
+    ? Math.max(CINEMATIC_SHARPEN, autoSharp, plan.sharpen === true ? 0.4 : 0)
+    : plan.sharpen === true
+      ? Math.max(0.4, autoSharp)
+      : plan.sharpen === false
+        ? temporal
+          ? autoSharp
+          : 0
+        : autoSharp;
   postFx.setSharpness(sharpness);
+  postFx.setCinematic?.(Boolean(plan.cinematic));
   env.setQuality(quality, plan.bloom);
+  env.setCinematicLook(Boolean(plan.cinematic));
   if (env.physicalSky) postFx.setClouds(env.physicalSky);
   // Scenery & asphalt aggregate noise/bump off on Low (baked shading & rubber line stay); fewer instanced trees below High
   setAsphaltQuality(quality);
@@ -869,6 +903,8 @@ export interface PhysicalSkyBase {
   setSeed(seed: number): void;
   setConditions(c: PhysicalSkyConditions): void;
   setQuality(quality: SkyQuality, aerialAllowed?: boolean): void;
+  /** The Cinematic look: the clouds at the library's high preset (physical-sky-look.ts cloudsQualityFor) */
+  setCinematic?(on: boolean): void;
   /** Ultra's sky extras (WebGPU only) */
   setUltraSky?(extras: UltraSky): void;
   /** Ultra's lightning lighting the clouds (WebGPU only, with UltraSky `lightning`) */
@@ -1172,6 +1208,8 @@ export function createGoldenHourEnvironment(
   let physicalSkyHeld = options.deferPhysicalSky === true;
   /** Ultra's sky extras, handed to the physical sky once it is made */
   let ultraSky: UltraSky = { moonlight: false };
+  /** The Cinematic look (setCinematicLook): the physical sky's clouds at the library's high preset */
+  let cinematicNow = false;
   let headsetSky = false;
   let qualityNow: "low" | "medium" | "high" = "high";
   let aerialAllowedNow = true;
@@ -1189,6 +1227,7 @@ export function createGoldenHourEnvironment(
       baker?.setPhysicalSky(physicalSky.bakeMesh);
       physicalSky.setSeed(cloudSeed);
       (physicalSky as PhysicalSkyBase).setUltraSky?.(ultraSky);
+      (physicalSky as PhysicalSkyBase).setCinematic?.(cinematicNow);
       physicalSky.setConditions({
         sunDirection: skySunDir,
         cloud: current.cloud,
@@ -1368,6 +1407,11 @@ export function createGoldenHourEnvironment(
     setUltraSky(extras: UltraSky): void {
       ultraSky = { ...extras };
       (physicalSky as PhysicalSkyBase | null)?.setUltraSky?.(ultraSky);
+    },
+    setCinematicLook(on: boolean): void {
+      if (disposed) return;
+      cinematicNow = on;
+      (physicalSky as PhysicalSkyBase | null)?.setCinematic?.(on);
     },
     setLightning(flash: SkyLightning | null): void {
       (physicalSky as PhysicalSkyBase | null)?.setLightning?.(flash);
@@ -1788,7 +1832,7 @@ vec3 lcAaExpand(const in vec3 m) { return m / max(1.0 - lcAaY(m), 1e-3); }
  * layer over the canvas, animated every frame, gave the browser the whole screen to composite again each frame.
  */
 class DisplayGradeEffect extends Effect {
-  constructor(contrast: number, saturation: number, lut: { texture: THREE.Data3DTexture; mix: number }) {
+  constructor(contrast: number, saturation: number, lut: { texture: THREE.Data3DTexture; mix: number }, cinematic = false) {
     super(
       "DisplayGradeEffect",
       /* glsl */ `
@@ -1799,13 +1843,15 @@ uniform vec3 uEdgeColor;
 uniform highp sampler3D uGradeLut;
 uniform float uGradeLutMix;
 uniform float uSpeedVignette;
+uniform float uCinematic;
+uniform float uNightShare;
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
   // Reject non-finite HDR samples before gamma/grade (clamp(NaN) is undefined in GLSL and draws black blocks), by the
   // exponent bits (finite-guard.ts): isnan/isinf make ANGLE compile the whole merged pass without Metal's fast maths
   vec3 safeIn = any(equal(floatBitsToUint(inputColor.rgb) & 0x7f800000u, uvec3(0x7f800000u))) ? vec3(0.0) : clamp(inputColor.rgb, 0.0, 1.0);
-  // Nothing to grade (GT7's own contrast and chroma, no weather/circuit look, no speed vignette, no edge glow): skip
-  // the gamma round trip
-  if (abs(uContrast) < 1e-4 && abs(uSaturation) < 1e-4 && uGradeLutMix <= 0.0 && uSpeedVignette <= 0.0 && uEdgeGlow <= 0.0) {
+  // Nothing to grade (GT7's own contrast and chroma, no weather/circuit look, no speed vignette, no edge glow, no
+  // Cinematic look): skip the gamma round trip
+  if (abs(uContrast) < 1e-4 && abs(uSaturation) < 1e-4 && uGradeLutMix <= 0.0 && uSpeedVignette <= 0.0 && uEdgeGlow <= 0.0 && uCinematic <= 0.0) {
     outputColor = vec4(safeIn, 1.0);
     return;
   }
@@ -1818,6 +1864,17 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
     // the weather's and the circuit's look (grade-lut.ts): the LUT holds the change, scaled up, about 128/255
     vec3 at = clamp(c, 0.0, 1.0) * ${((GRADE_LUT_SIZE - 1) / GRADE_LUT_SIZE).toFixed(8)} + ${(0.5 / GRADE_LUT_SIZE).toFixed(8)};
     c += (texture(uGradeLut, at).rgb - ${GRADE_LUT_ZERO.toFixed(8)}) * (uGradeLutMix / ${GRADE_LUT_DELTA_SCALE.toFixed(1)});
+  }
+  if (uCinematic > 0.0) {
+    // The Cinematic look (GT7-inspired): an S-curve holding 0 and 1 that bends about the pivot (4c(1-c)(c-pivot),
+    // eased off at night to keep dark asphalt readable), then a vibrance that lifts muted colours more than vivid
+    // ones; the WebGPU chain's Ultra tone separation (webgpu/post.ts ULTRA_TONE) uses the same numbers
+    float k = clamp(uCinematic, 0.0, 1.0);
+    vec3 t = clamp(c, 0.0, 1.0);
+    t = clamp(t + t * (1.0 - t) * (t - ${CINEMATIC_TONE.pivot.toFixed(3)}) * (4.0 * ${CINEMATIC_TONE.curve.toFixed(3)}) * k * (1.0 - ${CINEMATIC_TONE.nightShare.toFixed(3)} * uNightShare), 0.0, 1.0);
+    float grey = dot(t, vec3(0.2126, 0.7152, 0.0722));
+    float chroma = max(max(t.r, t.g), t.b) - min(min(t.r, t.g), t.b);
+    c = mix(vec3(grey), t, 1.0 + ${CINEMATIC_TONE.vibrance.toFixed(3)} * k * (1.0 - clamp(chroma * 1.6, 0.0, 1.0)));
   }
   if (uSpeedVignette > 0.0) {
     // the corners darken at speed (camera-feel.ts), on an ellipse the screen's shape
@@ -1841,9 +1898,21 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
           ["uGradeLut", new THREE.Uniform<THREE.Data3DTexture | null>(lut.texture)],
           ["uGradeLutMix", new THREE.Uniform(lut.mix)],
           ["uSpeedVignette", new THREE.Uniform(0)],
+          ["uCinematic", new THREE.Uniform(cinematic ? 1 : 0)],
+          ["uNightShare", new THREE.Uniform(0)],
         ]),
       }
     );
+  }
+
+  /** The Cinematic look's S-curve and vibrance, on (1) or off (0) */
+  setCinematic(on: boolean): void {
+    (this.uniforms.get("uCinematic") as THREE.Uniform<number>).value = on ? 1 : 0;
+  }
+
+  /** 0 by day, 1 at full night: eases the Cinematic look's S-curve off (setNightShare) */
+  setNightShare(share: number): void {
+    (this.uniforms.get("uNightShare") as THREE.Uniform<number>).value = share;
   }
 
   /** 0 hides the edge glow; `color` is in display (sRGB) components */
@@ -2059,6 +2128,10 @@ export function createPostFx(
   // Shared by every chain: the sharpening and edge glow follow the settings, the contrast the night
   let sharpnessNow = 0;
   let contrastNow = GRADE_CONTRAST;
+  /** The Cinematic look (setCinematic): the display grade's S-curve + vibrance and the fuller bloom */
+  let cinematicNow = false;
+  /** 0 by day, 1 at full night (setNightShare): eases the Cinematic look's S-curve off */
+  let nightShareNow = 0;
   // The grade's LUT until the session hands its own over: no change, skipped
   let gradeLutNow: { texture: THREE.Data3DTexture; mix: number } = { texture: idleGradeLut(), mix: 0 };
   let edgeGlowColor: THREE.Vector3 | null = null;
@@ -2089,7 +2162,8 @@ export function createPostFx(
   const toneMapAndGrade = (chain: Pick<Chain, "rcas" | "grades">) => {
     const rcas = new RcasEffect(sharpnessNow);
     chain.rcas.push(rcas);
-    const grade = new DisplayGradeEffect(contrastNow, GRADE_SATURATION, gradeLutNow);
+    const grade = new DisplayGradeEffect(contrastNow, GRADE_SATURATION, gradeLutNow, cinematicNow);
+    grade.setNightShare(nightShareNow);
     if (speedVignetteNow > 0) grade.setSpeedVignette(speedVignetteNow);
     if (edgeGlowSinceMs !== null) {
       grade.setEdgeGlow(edgeGlowSteady ? 1 : edgeGlowLevel(performance.now() - edgeGlowSinceMs), edgeGlowColor ?? undefined);
@@ -2166,8 +2240,8 @@ export function createPostFx(
       mipmapBlur: true,
       luminanceThreshold: bloomThresholdNow,
       luminanceSmoothing: 0.1,
-      intensity: 0.4,
-      radius: 0.7,
+      intensity: cinematicNow ? CINEMATIC_BLOOM.intensity : BLOOM_INTENSITY,
+      radius: cinematicNow ? CINEMATIC_BLOOM.radius : BLOOM_RADIUS,
       levels: 5,
     });
     // A NaN or infinite pixel in the scene gives no bloom: the mip blur spread one into stepped black blocks
@@ -2533,10 +2607,22 @@ export function createPostFx(
 
     setNightShare(share: number): void {
       const k = THREE.MathUtils.clamp(share, 0, 1);
+      nightShareNow = k;
+      for (const chain of chains()) for (const grade of chain.grades) grade.setNightShare(k);
       const next = THREE.MathUtils.lerp(GRADE_CONTRAST, GRADE_CONTRAST_NIGHT, k);
       if (Math.abs(next - contrastNow) < 1e-4) return;
       contrastNow = next;
       for (const chain of chains()) for (const grade of chain.grades) grade.setContrast(contrastNow);
+    },
+
+    setCinematic(on: boolean): void {
+      if (on === cinematicNow) return;
+      cinematicNow = on;
+      for (const chain of chains()) {
+        for (const grade of chain.grades) grade.setCinematic(on);
+        chain.bloom.intensity = on ? CINEMATIC_BLOOM.intensity : BLOOM_INTENSITY;
+        chain.bloom.mipmapBlurPass.radius = on ? CINEMATIC_BLOOM.radius : BLOOM_RADIUS;
+      }
     },
 
     setSunGlare(glare: number): void {

@@ -533,6 +533,8 @@ export class PhysicalSky {
   private readonly reversedDepth: boolean;
   private quality: SkyQuality = "high";
   private aerialAllowed = true;
+  /** The Cinematic look (golden-hour-environment.ts setCinematicLook): the clouds at the library's high preset */
+  private cinematic = false;
   private cloud = 0;
   private rain = 0;
   private sunElevationSin = 0.25;
@@ -786,10 +788,18 @@ export class PhysicalSky {
   }
 
   private applyQualityTo(view: SkyView): void {
-    const { preset, resolutionScale } = cloudsQualityFor(this.quality, mobileClassGpu());
+    const { preset, resolutionScale } = cloudsQualityFor(this.quality, mobileClassGpu(), this.cinematic);
     view.clouds.qualityPreset = preset;
     view.clouds.resolutionScale = resolutionScale;
     view.clouds.lightShafts = false;
+  }
+
+  /** The Cinematic look: more detailed volumetric clouds (cloudsQualityFor). Cheap to call again; a real change
+   * recompiles the clouds material once (its shape-detail and turbulence defines) */
+  setCinematic(on: boolean): void {
+    if (on === this.cinematic) return;
+    this.cinematic = on;
+    for (const v of this.views) this.applyQualityTo(v);
   }
 
   /** This sky is up: its lookup tables are ready and the preset is not Low */

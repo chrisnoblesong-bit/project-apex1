@@ -142,9 +142,14 @@ export function sessionCloudDrift(
 
 /**
  * The clouds' quality on a graphics preset: High uses the library's "medium" preset, Medium its "low", phones and
- * tablets "low" at half resolution
+ * tablets "low" at half resolution. The Cinematic look (cinematic: High + Settings > Cinematic look) takes the
+ * library's "high" preset on desktop — shape detail, turbulence and accurate sun/sky light, three shadow cascades —
+ * and "medium" at 0.75x on touch screens
  */
-export function cloudsQualityFor(quality: SkyQuality, touch: boolean): { preset: "low" | "medium"; resolutionScale: number } {
+export function cloudsQualityFor(quality: SkyQuality, touch: boolean, cinematic = false): { preset: "low" | "medium" | "high"; resolutionScale: number } {
+  if (cinematic) {
+    return { preset: touch ? "medium" : "high", resolutionScale: touch ? 0.75 : 1 };
+  }
   return {
     preset: quality === "high" && !touch ? "medium" : "low",
     // Desktop Medium keeps crisp 0.75x volumetric clouds; touch devices stay 0.5x for mobile fill-rate budget

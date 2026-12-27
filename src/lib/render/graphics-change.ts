@@ -21,6 +21,7 @@ export interface LadderGraphics {
   upscale: unknown;
   autoQuality: boolean;
   sharpLow: boolean;
+  cinematicLook: boolean;
   autoQualityMinScale: number;
 }
 
@@ -32,6 +33,7 @@ export function graphicsLadderRestarts(prev: LadderGraphics, next: LadderGraphic
     next.upscale !== prev.upscale ||
     next.autoQuality !== prev.autoQuality ||
     next.sharpLow !== prev.sharpLow ||
+    next.cinematicLook !== prev.cinematicLook ||
     next.autoQualityMinScale !== prev.autoQualityMinScale
   );
 }

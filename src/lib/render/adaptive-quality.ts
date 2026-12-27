@@ -280,6 +280,17 @@ export interface RenderPlan {
   /** Contrast-adaptive sharpening in the final post-processing pass */
   sharpen?: boolean;
   /**
+   * The Cinematic look (Settings > Display > Graphics > Cinematic look, GT7-inspired): High's plan drawn clean and
+   * photographic. High and Ultra only (Low and Medium are left as they were), off by default. On: the device pixel
+   * ratio cap is raised (dprCap), the ambient occlusion and the sun's soft shadow edge stay on touch screens too,
+   * the sun shadow maps are drawn at the Cinematic size, the physical sky's clouds use the library's high preset,
+   * the trackside scenery keeps its detail further out (reach) and golden-hour-environment.ts gives the image RCAS
+   * sharpening and the display pass's S-curve + vibrance grade (the WebGPU chain's ULTRA_TONE numbers)
+   */
+  cinematic?: boolean;
+  /** The device pixel ratio cap this plan draws at, when it is not the preset's own (Cinematic look: 2x desktop, 1.75x touch) */
+  dprCap?: number;
+  /**
    * A weak GPU (PlanOptions.weakGpu): a scene drawn below the canvas is stretched by the browser, not upscaled by EASU
    * (spatialUpscaleFor), as on Low and phones: on an Intel UHD the EASU pass would eat much of what the lower
    * resolution saves
@@ -300,6 +311,11 @@ export interface PlanOptions {
   sharpLow?: boolean;
   /** Contrast-adaptive sharpening in the final post-processing pass */
   sharpen?: boolean;
+  /**
+   * The player's Cinematic look switch (Settings > Display > Graphics > Cinematic look): High and Ultra only, off by
+   * default. Sets RenderPlan.cinematic (see there for what it turns on)
+   */
+  cinematicLook?: boolean;
   /**
    * A weak GPU on a desktop (gpu-health.ts classifyRenderer: an older Intel HD / UHD chip, a CPU rasteriser): its plans
    * draw below the canvas with the browser's stretch (RenderPlan.stretch), and with automatic quality on its sessions
@@ -341,26 +357,37 @@ export const WEBGPU_UNBUILT_RUNGS: readonly RungId[] = ["msaa", "moonlight", "li
 
 /** The base plan of a preset at the player's render scale */
 export function presetPlan(quality: GraphicsQuality, renderScale: number, opts?: PlanOptions): RenderPlan {
+  const touch = opts?.touch ?? false;
   if (quality === "ultra") {
     const plan: RenderPlan = { ...presetPlan("high", renderScale, opts), ultra: true, traa: ultraExtraOn("traa") };
     for (const id of ULTRA_EXTRAS) plan[ULTRA_EXTRA_FIELD[id]] = ultraExtraOn(ULTRA_EXTRA_NAMES[id]);
     if (opts?.upscale) plan.upscale = upscaleOverride() ?? opts.upscale;
     return plan;
   }
-  const touch = opts?.touch ?? false;
-  return {
+  // The Cinematic look: High only (Ultra spreads this plan above); Low and Medium are left as they were
+  const cinematic = quality === "high" && (opts?.cinematicLook ?? false);
+  const plan: RenderPlan = {
     quality,
     renderScale,
     reflections: quality !== "low",
     msaa: !touch && quality === "high",
     bloom: quality === "high",
     shadows: quality === "low" ? "off" : "full",
-    ao: !touch && quality !== "low" && lightingOn("ao"),
-    softShadows: !touch && quality === "high" && lightingOn("pcss"),
+    ao: quality !== "low" && lightingOn("ao") && (!touch || cinematic),
+    softShadows: lightingOn("pcss") && ((!touch && quality === "high") || cinematic),
     sharpLow: opts?.sharpLow ?? false,
     sharpen: opts?.sharpen ?? false,
     ...(opts?.weakGpu ? { stretch: true } : {}),
   };
+  if (cinematic) {
+    plan.cinematic = true;
+    // A sharper canvas: 2x on a desktop (Retina and other HiDPI screens), 1.75x on touch screens (the automatic
+    // quality's resolution rungs still step it down when frames run long)
+    plan.dprCap = touch ? 1.75 : 2;
+    // The trees and shrubs keep their detail further out, as Ultra's `reach` does (scenery-instances.ts ULTRA_REACH)
+    plan.reach = true;
+  }
+  return plan;
 }
 
 /** An Ultra extra is on unless the address says `?ultra-<name>=off` (for A/B measuring) */
@@ -369,8 +396,12 @@ function ultraExtraOn(name: string): boolean {
   return new URLSearchParams(window.location.search).get(`ultra-${name}`) !== "off";
 }
 
-/** The preset's cap on the device pixel ratio, before the render scale multiplies it: 1x on Low, 1.5x otherwise and on Sharp Low */
-export function pixelRatioCap(plan: Pick<RenderPlan, "quality" | "sharpLow">): number {
+/**
+ * The preset's cap on the device pixel ratio, before the render scale multiplies it: 1x on Low, 1.5x otherwise and on
+ * Sharp Low; the Cinematic look carries its own higher cap (RenderPlan.dprCap)
+ */
+export function pixelRatioCap(plan: Pick<RenderPlan, "quality" | "sharpLow"> & { dprCap?: number }): number {
+  if (plan.dprCap !== undefined) return plan.dprCap;
   return plan.quality === "low" && !plan.sharpLow ? 1 : 1.5;
 }
 
@@ -980,6 +1011,8 @@ const samePlan = (a: RenderPlan, b: RenderPlan) =>
   Boolean(a.softShadows) === Boolean(b.softShadows) &&
   Boolean(a.sharpLow) === Boolean(b.sharpLow) &&
   Boolean(a.sharpen) === Boolean(b.sharpen) &&
+  Boolean(a.cinematic) === Boolean(b.cinematic) &&
+  a.dprCap === b.dprCap &&
   Boolean(a.halfMirrors) === Boolean(b.halfMirrors) &&
   Boolean(a.farCars) === Boolean(b.farCars) &&
   Boolean(a.shortScenery) === Boolean(b.shortScenery);
@@ -1412,7 +1445,7 @@ let lastSession: { key: string; level: number; atMs: number; order?: readonly Ru
 
 // The Lowest resolution is part of it: a level from another floor's ladder would name another rung
 const choiceKey = (quality: GraphicsQuality, renderScale: number, opts?: PlanOptions) =>
-  `${quality}@${renderScale.toFixed(2)}${opts?.touch ? ":t" : ""}${opts?.sharpLow ? ":s" : ""}${opts?.upscale ? `:u${opts.upscale}` : ""}${opts?.skip?.length ? `:k${opts.skip.join("+")}` : ""}>${minScaleOf(opts).toFixed(2)}`;
+  `${quality}@${renderScale.toFixed(2)}${opts?.touch ? ":t" : ""}${opts?.sharpLow ? ":s" : ""}${opts?.cinematicLook ? ":c" : ""}${opts?.upscale ? `:u${opts.upscale}` : ""}${opts?.skip?.length ? `:k${opts.skip.join("+")}` : ""}>${minScaleOf(opts).toFixed(2)}`;
 
 /**
  * Where a new session starts: one rung better than the last ended, when that was recent and on the same graphics.
