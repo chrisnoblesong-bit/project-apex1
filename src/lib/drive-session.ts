@@ -2595,7 +2595,7 @@ export class DriveSession {
      * grid is allocated for it up front (a grid that grows later rebuilds every lit material)
      */
     const largestViewSize = () => {
-      const ratio = Math.min(Math.max(1, window.devicePixelRatio || 1), pixelRatioCap(presetPlan(settings.graphics.quality, 1))) * Math.max(1, settings.graphics.renderScale);
+      const ratio = Math.min(Math.max(1, window.devicePixelRatio || 1), pixelRatioCap(presetPlan(settings.graphics.quality, 1, { cinematicLook: settings.graphics.cinematicLook }))) * Math.max(1, settings.graphics.renderScale);
       const cssW = Math.max(window.screen?.width || 0, window.outerWidth || 0, container.clientWidth);
       const cssH = Math.max(window.screen?.height || 0, window.outerHeight || 0, container.clientHeight);
       return { width: Math.round(cssW * ratio), height: Math.round(cssH * ratio) };
@@ -3871,6 +3871,8 @@ export class DriveSession {
         weakGpu,
         sharpLow: g.sharpLow,
         sharpen: g.sharpen,
+        // The Cinematic look (Settings > Display > Graphics): High and Ultra only (adaptive-quality.ts presetPlan)
+        cinematicLook: g.cinematicLook,
         // The player's Lowest resolution: the resolution rungs stop there (the effects rungs still run)
         minScale: g.autoQualityMinScale,
         order: rungOrder,
@@ -3983,6 +3985,7 @@ export class DriveSession {
     const graphicsLine = (g: PlayerSettings["graphics"], lowered: string | null) =>
       [
         presetLine(g.quality),
+        ...(g.cinematicLook ? ["cinematic look"] : []),
         `render ${Math.round(g.renderScale * 100)}%`,
         touchGraphics ? "phone profile" : "desktop profile",
         ...(g.quality === "low" && g.sharpLow ? ["Sharp Low"] : []),
@@ -4051,7 +4054,9 @@ export class DriveSession {
       grassWanted = offroadWanted && plan.grass === true;
       grassEdge?.setEnabled(grassWanted);
       // Ultra's trees keep their detail further out; the auto-quality `scenery` rung pulls reach and density in
-      setSceneryReach(plan.shortScenery ? SHORT_SCENERY_REACH : webgpuKit !== null && g.quality === "ultra" && plan.reach === true ? ULTRA_REACH : 1);
+      // (the Cinematic look's `reach` does the same on High and Ultra, WebGL or WebGPU)
+      const farReach = plan.reach === true && (plan.cinematic === true || (webgpuKit !== null && g.quality === "ultra"));
+      setSceneryReach(plan.shortScenery ? SHORT_SCENERY_REACH : farReach ? ULTRA_REACH : 1);
       setSceneryDensityScale(plan.shortScenery ? SHORT_SCENERY_DENSITY : 1);
       // Ultra's moving water in the harbour, ponds and pools (WebGPU)
       setCircuitWater(webgpuKit !== null && plan.water === true);
