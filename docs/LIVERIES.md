@@ -121,7 +121,7 @@ If you would like your livery included in the game for everyone, open a [content
 
 `scripts/cars/build-livery-templates.ts` generates the standard templates directly from each car's 3D model using the same projection as the game, so they stay in sync. `scripts/cars/build-livery-unfolded-templates.ts` builds the unfolded templates from each F1 car's body envelope (baked from the model by `scripts/cars/build-livery-envelopes.ts` and shared with the game). The underlying 3D models, and the shapes in these templates, are the work of their respective authors:
 
-- LC26 Prototype: [F1 2026 concept (polygon model)](https://qvistdesigns.framer.website/) by **Qvist Designs**, CC BY 4.0.
+- LC26 Prototype: [F1 2026 Car 3D Model](https://fetchcfd.com/view-project/4846-f1-2026-car-3d-model) by **Nimaxo** ([Sketchfab](https://sketchfab.com/Nimaxo)), CC BY 4.0. (The `lc26` template images in `docs/livery-templates/` were drawn from the earlier body, [F1 2026 concept (polygon model)](https://qvistdesigns.framer.website/) by **Qvist Designs**, CC BY 4.0.)
 - LC25 Prototype: [F1 2025 McLaren MCL39](https://sketchfab.com/3d-models/f1-2025-mclaren-mcl39-c6194270002b401bb25be7e35ab56e34) by **shunqi**, CC BY 4.0.
 - LC-LMDH: [LMDh prototype](https://sketchfab.com/models/d786aa263a804254aa92543dda11dba0) by **kilianhoffmann13**, CC BY 4.0.
 - Mercedes-AMG GT3 Evo: [Mercedes-AMG GT3](https://sketchfab.com/3d-models/mercedes-amg-gt3-wwwvecarzcom-6a3f7e3455064721b74b7f0b66427a07) by **Vecarz**, CC BY-NC-SA 4.0.
