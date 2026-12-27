@@ -234,11 +234,12 @@ const CC_BY = { license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/l
 const CC_BY_NC_SA = { license: "CC BY-NC-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-nc-sa/4.0/" } as const;
 
 /** The F1 2026 Prototype's own body (`public/cars/f12026/model/f12026.glb`), with the AM26's steering wheel */
-const QVIST_F1_2026: CarCredit = {
-  title: "F1 2026 concept (polygon model)",
-  author: "Qvist Designs",
-  url: "https://qvistdesigns.framer.website/",
-  note: "Steering wheel from DeX's AM26 (CC BY 4.0)",
+const NIMAXO_F1_2026: CarCredit = {
+  title: "F1 2026 Car 3D Model",
+  author: "Nimaxo",
+  url: "https://fetchcfd.com/view-project/4846-f1-2026-car-3d-model",
+  authorUrl: "https://sketchfab.com/Nimaxo",
+  note: "Repainted in LibreCorsa livery zones; steering wheel from DeX's AM26 (CC BY 4.0)",
   ...CC_BY,
 };
 
@@ -626,7 +627,7 @@ const BUILT_IN_CARS: readonly CarDefinition[] = [
     sub: "2026 model · active aero",
     badge: "PROTO 26",
     quality: "own",
-    credit: QVIST_F1_2026,
+    credit: NIMAXO_F1_2026,
     tyreCredit: { author: "Purple Sector", url: "https://www.patreon.com/cw/PurpleSector" },
     // gallagheri's Red Bull Ford F1 26 engine sound plays where the hosted files are listed (F1_2026_SOUND); a plain
     // copy plays the bank in public/cars/f12026/audio/ (CREDITS.md)
